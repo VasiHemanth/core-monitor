@@ -88,7 +88,21 @@ struct ProcRow: Identifiable, Hashable {
     }
 }
 
+/// One core type as macOS reports it (hw.perflevelN): "Super", "Performance"
+/// or "Efficiency". Index 0 is the fastest tier.
+struct CoreLevel: Hashable {
+    let index: Int
+    let name: String
+    let cores: Int
+    let clusters: Int
+    let l2MB: Int?
+    let firstCPU: Int          // kernel CPU numbers: slowest tier first
+    var cpuIDs: Range<Int> { firstCPU..<(firstCPU + cores) }
+    var isEfficiency: Bool { name == "Efficiency" }
+}
+
 struct ChipInfo {
+    var levels: [CoreLevel] = []
     var chip = "Apple Silicon"
     var nPerf = 0
     var nEff = 0
@@ -104,7 +118,8 @@ struct ChipInfo {
     var pL2MB: Int?
     var eL2MB: Int?
     var isFanless: Bool { product.hasPrefix("MacBook Air") }
-    var cpuCores: Int { nPerf + nEff }
+    var cpuCores: Int { levels.isEmpty ? nPerf + nEff : levels.reduce(0) { $0 + $1.cores } }
+    var cpuSummary: String { levels.map { "\($0.cores) \($0.index == 0 ? $0.name : $0.name.lowercased())" }.joined(separator: " + ") }
     var eMaxMHz: Double?
     var pMaxMHz: Double?
 }
@@ -119,6 +134,7 @@ struct Snapshot {
     var procs: [ProcRow] = []         // every process, busiest first
     var tree: [TreeNode] = []         // processes grouped by app and parent
     var awake: [AwakeHold] = []       // apps holding the Mac or display awake
+    var temps = Temps()
     var battery: BatteryInfo?
     var focus: [FocusStats] = []      // one per pin, in pin order
     var thermal: ThermalLevel = .unknown
@@ -408,6 +424,7 @@ final class Sampler {
     private let clocks: ClockReader?
     private let meter = PidMeter()
     private let gpuReader = GPUReader()
+    private let tempReader = TempReader()
     private var appleHealth: (percent: Int?, condition: String?) = (nil, nil)
     private var appleHealthAt = Date.distantPast
     private let thermal = ThermalReader()
@@ -424,19 +441,35 @@ final class Sampler {
         self.clocks = clocks
         var i = ChipInfo()
         i.chip = sysctlString("machdep.cpu.brand_string") ?? i.chip
+        // Every core type, fastest first. The kernel numbers CPUs slowest tier first
+        // (checked on M5: efficiency cores are cpu0-5).
+        let nLevels = max(1, sysctlInt("hw.nperflevels") ?? 2)
+        var raw: [(String, Int, Int, Int?)] = []
+        for k in 0..<nLevels {
+            let cores = sysctlInt("hw.perflevel\(k).physicalcpu") ?? 0
+            guard cores > 0 else { continue }
+            let per = max(1, sysctlInt("hw.perflevel\(k).cpusperl2") ?? cores)
+            raw.append((sysctlString("hw.perflevel\(k).name") ?? "Level \(k)", cores, max(1, cores / per),
+                        sysctlInt("hw.perflevel\(k).l2cachesize").map { $0 / 1_048_576 }))
+        }
+        var first = raw.reduce(0) { $0 + $1.1 }
+        i.levels = raw.enumerated().map { k, r in
+            first -= r.1
+            return CoreLevel(index: k, name: r.0, cores: r.1, clusters: r.2, l2MB: r.3, firstCPU: first)
+        }
         i.nPerf = sysctlInt("hw.perflevel0.physicalcpu") ?? 0
-        i.nEff = sysctlInt("hw.perflevel1.physicalcpu") ?? 0
+        i.nEff = i.levels.last?.cores ?? (sysctlInt("hw.perflevel1.physicalcpu") ?? 0)
         i.perfName = sysctlString("hw.perflevel0.name") ?? i.perfName
-        i.lowName = sysctlString("hw.perflevel1.name") ?? i.lowName
+        i.lowName = i.levels.count > 1 ? i.levels.last!.name : i.lowName
         i.pClusters = max(1, i.nPerf / max(1, sysctlInt("hw.perflevel0.cpusperl2") ?? i.nPerf))
-        i.lowClusters = max(1, i.nEff / max(1, sysctlInt("hw.perflevel1.cpusperl2") ?? i.nEff))
+        i.lowClusters = i.levels.last?.clusters ?? 1
         ChipNames.high = i.perfName
         ChipNames.low = i.lowName
         i.memGB = Int((Double(sysctlInt("hw.memsize") ?? 0) / 1_073_741_824).rounded())
         i.model = sysctlString("hw.model") ?? ""
         i.os = sysctlString("kern.osproductversion") ?? ""
         i.pL2MB = sysctlInt("hw.perflevel0.l2cachesize").map { $0 / 1_048_576 }
-        i.eL2MB = sysctlInt("hw.perflevel1.l2cachesize").map { $0 / 1_048_576 }
+        i.eL2MB = i.levels.last?.l2MB
         i.gpuCores = registryValue(matching: IOServiceMatching("AGXAccelerator"), key: "gpu-core-count") as? Int
         if let d = registryPathValue("IODeviceTree:/product", key: "product-name") as? Data {
             i.product = String(decoding: d, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\0 "))
@@ -481,6 +514,7 @@ final class Sampler {
         }
         s.gpuUtil = gpuUtilization()
         s.thermal = thermal.level()
+        if let t = tempReader { s.temps = t.read() }
 
         // Which processes need their threads read: expanded rows and pinned ones.
         var detail = Set<Int32>()

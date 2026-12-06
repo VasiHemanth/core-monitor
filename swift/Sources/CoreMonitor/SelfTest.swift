@@ -16,7 +16,7 @@ enum SelfTest {
             func avg<C: Collection>(_ c: C) -> Int where C.Element == Double { c.isEmpty ? 0 : Int((c.reduce(0, +) / Double(c.count)).rounded()) }
             let mhz = t.coreMHz.map { $0.map { String(Int($0)) } ?? "-" }.joined(separator: " ")
             print("E load \(avg(e))% @ \(Int(t.eMHz ?? 0)) MHz | S load \(avg(p))% @ \(Int(t.pMHz ?? 0)) MHz | cores MHz [\(mhz)] | gpu util \(t.gpuUtil.map { Int($0) } ?? -1)% active \(t.gpuActive.map { Int($0) } ?? -1)%")
-            print("   thermal=\(t.thermal.label)")
+            print("   thermal=\(t.thermal.label) chip max=\(t.temps.chipMax.map { String(format: "%.1f", $0) } ?? "-")C avg=\(t.temps.chipAvg.map { String(format: "%.1f", $0) } ?? "-")C (\(t.temps.chipSensors) sensors) ssd=\(t.temps.ssd.map { String(format: "%.1f", $0) } ?? "-")C battery=\(t.temps.battery.map { String(format: "%.1f", $0) } ?? "-")C")
             for f in t.focus {
                 print("   PIN \(f.key) [\(f.measuredPids)/\(f.pids) measured]: pids=\(f.pids) cpu=\(Int(f.cpu))% super=\(f.superShare.map { Int($0 * 100) } ?? -1)% watts=\(f.watts.map { String(format: "%.2f", $0) } ?? "-") J=\(String(format: "%.1f", f.energyJ)) mem=\(Int(f.memoryMB ?? -1))MB threads=\(f.threads ?? -1) ipc=\(f.ipc.map { String(format: "%.2f", $0) } ?? "-") measured=\(f.measured)")
             }

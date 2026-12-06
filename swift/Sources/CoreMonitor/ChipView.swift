@@ -54,14 +54,15 @@ struct GPUPopover: View {
 
 /// One block of the stylized floor plan.
 enum ChipBlock: Hashable {
-    case high, low, gpu, neural, cache, memory, media, io
+    case level(Int), gpu, neural, cache, memory, media, io
 }
 
 struct ChipWindow: View {
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
     @State private var mode = ProcessInfo.processInfo.environment["CHIP"] == "3d" ? "3d" : "plan"
-    @State private var selected: ChipBlock? = .high
+    @State private var selected: ChipBlock? = .level(0)
+    @State private var preview = ProcessInfo.processInfo.environment["CHIPSIM"] ?? ""   // a catalog chip name, or "" for this Mac
     @State private var highlight = ProcessInfo.processInfo.environment["CHIPPIN"] ?? ""   // a pin key, or "" for the whole Mac
     @State private var tiltX = 52.0
     @State private var tiltZ = -28.0
@@ -74,9 +75,15 @@ struct ChipWindow: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Chip view").font(.system(size: 24, weight: .bold, design: .rounded))
-                    Text("\(m.info.chip) · \(m.info.product)").font(.system(size: 12)).foregroundStyle(pal.mute)
+                    Text(previewSpec.map { "Preview of \($0.name) with simulated load · this Mac is an \(m.info.chip)" } ?? "\(m.info.chip) · \(m.info.product)")
+                        .font(.system(size: 12)).foregroundStyle(previewSpec == nil ? pal.mute : Color(hex: 0xF2C14E))
                 }
                 Spacer()
+                Picker("Chip", selection: $preview) {
+                    Text("This Mac").tag("")
+                    ForEach(ChipCatalog.all.map(\.name), id: \.self) { Text("Preview \($0.replacingOccurrences(of: "Apple ", with: ""))").tag($0) }
+                }
+                .frame(width: 200)
                 Picker("Show", selection: $highlight) {
                     Text("Whole Mac").tag("")
                     ForEach(m.snap.focus.filter(\.running)) { f in Text("Pinned: \(f.title)").tag(f.key) }
@@ -93,7 +100,7 @@ struct ChipWindow: View {
             HStack(alignment: .top, spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(pal.well.opacity(0.5))
-                    if mode == "3d" { exploded(pal) } else { DieView(values: values, selected: $selected).padding(18) }
+                    if mode == "3d" { exploded(pal) } else { packageView(values).padding(18) }
                 }
                 .overlay(alignment: .bottomLeading) { if mode == "3d" { controls3D(pal) } }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -110,25 +117,58 @@ struct ChipWindow: View {
 
     private var focus: FocusStats? { highlight.isEmpty ? nil : m.snap.focus.first { $0.key == highlight } }
 
-    /// What each block shows: live readings for the whole Mac, or one pinned app's share.
+    private var previewSpec: ChipSpec? { preview.isEmpty ? nil : ChipCatalog.spec(for: preview) }
+
+    /// What each block shows: live readings for the whole Mac, one pinned app's
+    /// share, or simulated load when previewing another chip.
     private var values: DieValues {
-        var v = DieValues(info: m.info)
+        if let s = previewSpec {
+            let info = ChipCatalog.previewInfo(s)
+            var v = DieValues(info: info, spec: s)
+            let t = Double(m.histLevels.first?.last?.id ?? 0)
+            v.loads = info.levels.map { l in (0..<l.cores).map { c in max(0, min(100, 55 + 40 * sin(t / 3 + Double(c) * 0.9 + Double(l.index) * 2))) } }
+            v.mhz = info.levels.map { l in Array(repeating: nil, count: l.cores) }
+            v.gpu = 45 + 35 * sin(t / 4)
+            v.simulated = true
+            return v
+        }
+        var v = DieValues(info: m.info, spec: ChipCatalog.spec(for: m.info.chip))
         if let f = focus {
             let share = f.superShare ?? 0
-            let hi = f.cpu * share / Double(max(1, m.info.nPerf))
-            let lo = f.cpu * (1 - share) / Double(max(1, m.info.nEff))
-            v.high = Array(repeating: min(100, hi), count: m.info.nPerf)
-            v.low = Array(repeating: min(100, lo), count: m.info.nEff)
+            let rest = max(1, m.info.levels.dropFirst().reduce(0) { $0 + $1.cores })
+            v.loads = m.info.levels.map { l in
+                let per = l.index == 0 ? f.cpu * share / Double(max(1, l.cores)) : f.cpu * (1 - share) / Double(rest)
+                return Array(repeating: min(100, per), count: l.cores)
+            }
+            v.mhz = m.info.levels.map { Array(repeating: nil, count: $0.cores) }
             v.gpu = min(100, f.gpu)
             v.spotlight = f.title
         } else {
-            v.high = Array(m.ids(.perf)).map { $0 < m.snap.loads.count ? m.snap.loads[$0] : 0 }
-            v.low = Array(m.ids(.eff)).map { $0 < m.snap.loads.count ? m.snap.loads[$0] : 0 }
-            v.highMHz = Array(m.ids(.perf)).map { $0 < m.snap.coreMHz.count ? m.snap.coreMHz[$0] : nil }
-            v.lowMHz = Array(m.ids(.eff)).map { $0 < m.snap.coreMHz.count ? m.snap.coreMHz[$0] : nil }
+            v.loads = m.info.levels.map { l in l.cpuIDs.map { $0 < m.snap.loads.count ? m.snap.loads[$0] : 0 } }
+            v.mhz = m.info.levels.map { l in l.cpuIDs.map { $0 < m.snap.coreMHz.count ? m.snap.coreMHz[$0] : nil } }
             v.gpu = m.snap.gpuUtil ?? 0
         }
         return v
+    }
+
+    /// One package, or two joined by UltraFusion for Ultra chips.
+    @ViewBuilder private func packageView(_ v: DieValues) -> some View {
+        let packages = v.spec?.packages ?? 1
+        if packages > 1 {
+            VStack(spacing: 0) {
+                DieView(values: v.half(0, of: packages), selected: $selected, dense: true)
+                HStack(spacing: 5) {
+                    ForEach(0..<14, id: \.self) { _ in Rectangle().fill(Palette.memory.opacity(0.6)).frame(width: 3, height: 10) }
+                    Text("UltraFusion · \(v.spec?.dies ?? 2) dies").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(hex: 0xD9C7F5))
+                        .padding(.horizontal, 6)
+                    ForEach(0..<14, id: \.self) { _ in Rectangle().fill(Palette.memory.opacity(0.6)).frame(width: 3, height: 10) }
+                }
+                .frame(height: 20)
+                DieView(values: v.half(1, of: packages), selected: $selected, dense: true)
+            }
+        } else {
+            DieView(values: v, selected: $selected)
+        }
     }
 
     private func exploded(_ pal: Palette) -> some View {
@@ -138,9 +178,9 @@ struct ChipWindow: View {
             RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x23272F)).frame(width: 560, height: 400)
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0x3A404C)))
                 .offset(y: explode)
-            DieView(values: values, selected: $selected, compact: true)
+            DieView(values: values.half(0, of: values.spec?.packages ?? 1), selected: $selected, compact: true)
                 .frame(width: 520, height: 360)
-            DieView(values: values, selected: .constant(nil), compact: true, glowOnly: true)
+            DieView(values: values.half(0, of: values.spec?.packages ?? 1), selected: .constant(nil), compact: true, glowOnly: true)
                 .frame(width: 520, height: 360)
                 .offset(y: -explode)
                 .allowsHitTesting(false)
@@ -175,7 +215,11 @@ struct ChipWindow: View {
         VStack(alignment: .leading, spacing: 12) {
             Card {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let f = focus {
+                    if previewSpec != nil {
+                        Text("Preview, simulated load").font(.system(size: 14, weight: .semibold))
+                        Text("Layout and counts from Apple's published specs. Loads are made up to show how the plan behaves.")
+                            .font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
+                    } else if let f = focus {
                         Text("Showing \(f.title)").font(.system(size: 14, weight: .semibold))
                         Text("Its measured CPU time per cluster, spread evenly over that cluster's cores, and its GPU share. macOS doesn't say which exact core a thread ran on.")
                             .font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
@@ -183,23 +227,37 @@ struct ChipWindow: View {
                         Text("Whole Mac, live").font(.system(size: 14, weight: .semibold))
                     }
                     HStack(spacing: 0) {
-                        stat(m.info.perfName, "\(Int(avg(values.high)))%", Palette.perf, pal)
-                        stat(m.info.lowName, "\(Int(avg(values.low)))%", Palette.eff, pal)
+                        ForEach(values.info.levels, id: \.index) { l in
+                            stat(l.name, "\(Int(avg(values.loads[l.index])))%", Palette.level(l), pal)
+                        }
                         stat("GPU", "\(Int(values.gpu))%", Palette.gpu, pal)
+                    }
+                }
+            }
+            if previewSpec == nil, m.snap.temps.chipMax != nil {
+                Card {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Die temperature").font(.system(size: 13, weight: .semibold))
+                            Spacer()
+                            Text(celsius(m.snap.temps.chipMax)).font(.system(size: 18, weight: .bold, design: .rounded))
+                                .foregroundStyle(heat(m.snap.temps.chipMax ?? 0))
+                        }
+                        Text("Hottest of \(m.snap.temps.chipSensors) on-die sensors, average \(celsius(m.snap.temps.chipAvg)). macOS doesn't say where on the die each sensor sits, so the plan isn't heat-mapped.")
+                            .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
             if let b = selected { blockCard(b, pal) }
             Card {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(m.info.memGB) GB unified memory").font(.system(size: 13, weight: .semibold))
+                    Text(previewSpec == nil ? "\(m.info.memGB) GB unified memory" : "Unified memory").font(.system(size: 13, weight: .semibold))
                     Text(bandwidthLine).font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Card {
                 VStack(alignment: .leading, spacing: 6) {
-                    legend(Palette.perf, "\(m.info.perfName) cores", pal)
-                    legend(Palette.eff, "\(m.info.lowName) cores", pal)
+                    ForEach(values.info.levels, id: \.index) { l in legend(Palette.level(l), "\(l.name) cores", pal) }
                     legend(Palette.gpu, "GPU cores", pal)
                     legend(Palette.neural, "Neural Engine", pal)
                     legend(Palette.memory, "Unified memory", pal)
@@ -211,11 +269,12 @@ struct ChipWindow: View {
         }
     }
 
-    /// Apple's published peak bandwidth for the M5 family; macOS gives apps no live reading.
+    /// Apple's published peak bandwidth; macOS gives apps no live reading.
     private var bandwidthLine: String {
-        let c = m.info.chip
-        let peak: String? = c.hasSuffix("M5 Max") ? "614 GB/s" : c.hasSuffix("M5 Pro") ? "307 GB/s" : c.hasSuffix("M5") ? "153 GB/s" : nil
-        return (peak.map { "Up to \($0) (Apple's spec). " } ?? "") + "Dots on the plan show activity from the live load, not measured bandwidth."
+        let s = values.spec
+        let parts = [s.map { "Up to \($0.bandwidth) (Apple's spec)." }, s?.slcMB.map { "\($0) MB system level cache." },
+                     s.map { $0.dies > 1 ? "\($0.dies) dies." : "One die." }]
+        return parts.compactMap { $0 }.joined(separator: " ") + " Packets on the wiring show activity from the load, not measured bandwidth."
     }
 
     private func avg(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
@@ -236,25 +295,32 @@ struct ChipWindow: View {
     }
 
     private func blockCard(_ b: ChipBlock, _ pal: Palette) -> some View {
-        let i = m.info
+        let i = values.info
         let (title, reading, text): (String, String, String) = {
             switch b {
-            case .high:
-                return ("\(i.nPerf) \(i.perfName) cores",
-                        "\(Int(avg(values.high)))% busy" + (m.mhz(.perf).map { " · \(ghz($0))" } ?? ""),
-                        "The fastest cores, in \(i.pClusters) cluster\(i.pClusters == 1 ? "" : "s")" + (i.pL2MB.map { " sharing \($0) MB of L2 cache" } ?? "") + (i.pMaxMHz.map { ", up to \(ghz($0))" } ?? "") + ". macOS sends user-interactive and user-initiated work here first.")
-            case .low:
-                let what = ChipNames.lowIsEfficiency
-                    ? "Small cores that do the most work per watt. Background QoS work runs only here, even when the \(i.perfName) cores are idle."
-                    : "This chip has no efficiency cores. These Performance cores are its second tier, so background work and overflow run here."
-                return ("\(i.nEff) \(i.lowName) cores",
-                        "\(Int(avg(values.low)))% busy" + (m.mhz(.eff).map { " · \(ghz($0))" } ?? ""),
-                        what + (i.eL2MB.map { " They share \($0) MB of L2 per cluster." } ?? ""))
+            case .level(let k):
+                let levels = values.info.levels
+                guard levels.indices.contains(k) else { return ("", "", "") }
+                let l = levels[k]
+                let last = k == levels.count - 1
+                let what: String
+                if k == 0 {
+                    what = "The fastest cores. macOS sends user-interactive and user-initiated work here first."
+                } else if l.isEfficiency {
+                    what = "Small cores that do the most work per watt. Background QoS work runs only here, even when the faster cores are idle."
+                } else if last {
+                    what = "This chip has no efficiency cores. These are its second tier, so background work and overflow run here."
+                } else {
+                    what = "A middle tier between the fastest cores and the efficiency cores, for work that needs speed but not peak clocks."
+                }
+                let clocks = previewSpec == nil ? m.mhz(level: k).map { " · \(ghz($0))" } ?? "" : ""
+                return ("\(l.cores) \(l.name) cores", "\(Int(avg(values.loads[k])))% busy" + clocks,
+                        what + " \(l.clusters) cluster\(l.clusters == 1 ? "" : "s")" + (l.l2MB.map { ", \($0) MB of L2 \(l.clusters > 1 ? "each" : "shared")" } ?? "") + ".")
             case .gpu:
-                return ("\(i.gpuCores.map(String.init) ?? "") GPU cores", "\(Int(values.gpu))% busy (whole GPU)",
-                        "Graphics, video effects and Metal compute. " + (i.chip.contains("M5") ? "Each core has a Neural Accelerator for AI work. " : "") + "macOS reports one busy figure for the whole GPU, so every core shows the same level.")
+                return ("\(values.info.gpuCores.map(String.init) ?? "") GPU cores", "\(Int(values.gpu))% busy (whole GPU)",
+                        "Graphics, video effects and Metal compute. " + (values.spec?.gpuNeuralAccelerators == true ? "Each core has a Neural Accelerator for AI work. " : "") + "macOS reports one busy figure for the whole GPU, so every core shows the same level.")
             case .neural:
-                return ("Neural Engine", "No live reading", "Runs Core ML models, such as dictation and photo analysis. macOS gives apps no usage reading for it, so it stays unlit.")
+                return ("Neural Engine" + (values.spec.map { " · \($0.neuralCores) cores" } ?? ""), "No live reading", "Runs Core ML models, such as dictation and photo analysis. macOS gives apps no usage reading for it, so it stays unlit.")
             case .cache:
                 return ("System level cache", "Shared", "A cache in front of unified memory, shared by the CPU, GPU and Neural Engine. Apple doesn't publish its size.")
             case .memory:
@@ -279,12 +345,27 @@ struct ChipWindow: View {
 
 struct DieValues {
     let info: ChipInfo
-    var high: [Double] = []
-    var low: [Double] = []
-    var highMHz: [Double?] = []
-    var lowMHz: [Double?] = []
+    let spec: ChipSpec?
+    var loads: [[Double]] = []      // per core level, fastest first
+    var mhz: [[Double?]] = []
     var gpu = 0.0
     var spotlight: String?
+    var simulated = false
+    var gpuCores: Int { max(1, (info.gpuCores ?? spec?.gpuCores ?? 10) / max(1, part.of)) }
+    var part = (index: 0, of: 1)
+
+    var allLoads: [Double] { loads.flatMap { $0 } }
+
+    /// One of the packages of an Ultra chip: half the cores of each level and half the GPU.
+    func half(_ k: Int, of n: Int) -> DieValues {
+        guard n > 1 else { return self }
+        var v = self
+        v.part = (k, n)
+        func slice<T>(_ a: [T]) -> [T] { let per = a.count / n; return Array(a.dropFirst(k * per).prefix(per)) }
+        v.loads = loads.map(slice)
+        v.mhz = mhz.map(slice)
+        return v
+    }
 }
 
 /// A stylized die, generated from the detected layout: one die when the second
@@ -294,10 +375,13 @@ struct DieView: View {
     @Binding var selected: ChipBlock?
     var compact = false
     var glowOnly = false
+    var dense = false          // half-height packages of an Ultra: no per-core text
     @Environment(\.colorScheme) private var scheme
 
     private var i: ChipInfo { values.info }
-    private var twoDies: Bool { !ChipNames.lowIsEfficiency }
+    private var keyPrefix: String { values.part.of > 1 ? "p\(values.part.index)-" : "" }
+    private var twoDies: Bool { values.spec?.split ?? (i.levels.count == 2 && !(i.levels.last?.isEfficiency ?? true)) }
+    private var levels: [CoreLevel] { i.levels }
 
     var body: some View {
         GeometryReader { g in
@@ -311,18 +395,27 @@ struct DieView: View {
             } else {
                 die {
                     VStack(spacing: 6) {
-                        memoryStrip
-                        HStack(spacing: 8) {
-                            cpuSide(w: w * 0.42, h: h * 0.9).frame(width: w * 0.42)
-                            gpuSide(w: w * 0.52, h: h * 0.9, withMemory: false)
+                        memoryStrip(top: true)
+                        HStack(spacing: 22) {
+                            cpuSide(w: w * 0.41, h: h * 0.86).frame(width: w * 0.41)
+                            gpuSide(w: w * 0.5, h: h * 0.86, withMemory: false)
                         }
-                        memoryStrip
+                        .padding(.vertical, 8)
+                        memoryStrip(top: false)
                     }
                 }
             }
         }
-        .overlay { if !glowOnly && !compact { TrafficLayer(values: values, twoDies: twoDies).allowsHitTesting(false) } }
-        .animation(.easeOut(duration: 0.5), value: values.high)
+        .overlayPreferenceValue(BlockAnchors.self) { anchors in
+            if !glowOnly && !compact {
+                GeometryReader { p in
+                    RouteLayer(frames: Dictionary(uniqueKeysWithValues: anchors.filter { $0.key.hasPrefix(keyPrefix) || keyPrefix.isEmpty }
+                        .map { (String($0.key.dropFirst(keyPrefix.count)), p[$0.value]) }), values: values)
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeOut(duration: 0.5), value: values.allLoads)
         .animation(.easeOut(duration: 0.5), value: values.gpu)
     }
 
@@ -346,60 +439,56 @@ struct DieView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(glowOnly ? Color.clear : Color(hex: 0x3A404C), lineWidth: 1))
     }
 
-    private var memoryStrip: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<8, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 2).fill(Palette.memory.opacity(glowOnly ? 0 : 0.45)).frame(height: 7)
+    /// Eight memory controllers along a die edge, wired to the bus by the route layer.
+    private func memoryStrip(top: Bool) -> some View {
+        let all = values.allLoads
+        let activity = min(1, (values.gpu + all.reduce(0, +) / Double(max(1, all.count))) / 140)
+        return HStack(spacing: 4) {
+            ForEach(0..<8, id: \.self) { k in
+                ZStack {
+                    RoundedRectangle(cornerRadius: 3).fill(Palette.memory.opacity(glowOnly ? 0 : 0.18 + 0.45 * activity))
+                    RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.memory.opacity(glowOnly ? 0 : 0.6), lineWidth: 0.8)
+                    if !glowOnly && !compact {
+                        Text("MC \(top ? k + 1 : k + 9)").font(.system(size: 8, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Color(hex: 0xD9C7F5))
+                    }
+                }
+                .frame(height: compact ? 7 : 16)
             }
         }
+        .anchorPreference(key: BlockAnchors.self, value: .bounds) { [keyPrefix + (top ? "memTop" : "memBot"): $0] }
         .onTapGesture { selected = .memory }
     }
 
     private func cpuSide(w: CGFloat, h: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !glowOnly {
+        let restShare = (twoDies ? 0.34 : 0.3) / Double(max(1, levels.count - 1))
+        return VStack(alignment: .leading, spacing: 8) {
+            if !glowOnly && !dense {
                 Text(i.chip.replacingOccurrences(of: "Apple ", with: ""))
-                    .font(.system(size: compact ? 18 : 24, weight: .heavy, design: .rounded))
+                    .font(.system(size: compact || dense ? 15 : 22, weight: .heavy, design: .rounded))
                     .foregroundStyle(Color(hex: 0xECEEF2))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(Color(hex: 0x1B1F26), in: RoundedRectangle(cornerRadius: 6))
             }
-            block(.high, caption: "\(i.perfName) · \(values.high.count) cores" + (i.pL2MB.map { " · \($0) MB L2" } ?? "") + avgClock(values.highMHz)) {
-                HStack(spacing: 5) {
-                    ForEach(Array(values.high.enumerated()), id: \.offset) { n, v in
-                        core(v, n < values.highMHz.count ? values.highMHz[n] : nil, Palette.perf, tall: true)
-                    }
+            ForEach(levels, id: \.index) { l in
+                let loads = l.index < values.loads.count ? values.loads[l.index] : []
+                let mhz = l.index < values.mhz.count ? values.mhz[l.index] : []
+                block(.level(l.index), caption: (dense && l.index == 0 ? "\(i.chip.replacingOccurrences(of: "Apple ", with: "")) · package \(values.part.index + 1) · " : "") + "\(l.name) · \(loads.count) cores" + (l.l2MB.map { " · \($0) MB L2" } ?? "") + avgClock(mhz)) {
+                    levelCores(l, loads, mhz)
                 }
+                .frame(height: h * (dense ? (l.index == 0 ? 0.36 : 0.26 / Double(max(1, levels.count - 1))) : (l.index == 0 ? (twoDies ? 0.24 : (levels.count > 2 ? 0.28 : 0.38)) : restShare)))
             }
-            .frame(height: h * (twoDies ? 0.27 : 0.4))
-            block(.low, caption: "\(i.lowName) · \(values.low.count) cores" + (i.eL2MB.map { " · \($0) MB L2" } ?? "") + avgClock(values.lowMHz)) {
-                HStack(spacing: 8) {
-                    ForEach(0..<max(1, i.lowClusters), id: \.self) { c in
-                        let per = max(1, values.low.count / max(1, i.lowClusters))
-                        let slice = Array(values.low.dropFirst(c * per).prefix(per))
-                        let cols = min(3, max(1, per))
-                        VStack(spacing: 4) {
-                            ForEach(0..<Int((Double(slice.count) / Double(cols)).rounded(.up)), id: \.self) { r in
-                                HStack(spacing: 4) {
-                                    ForEach(0..<cols, id: \.self) { k in
-                                        let n = r * cols + k
-                                        if n < slice.count {
-                                            core(slice[n], c * per + n < values.lowMHz.count ? values.lowMHz[c * per + n] : nil, Palette.eff, tall: false)
-                                        } else { Color.clear }
-                                    }
+            HStack(spacing: 8) {
+                block(.neural, caption: "Neural Engine" + (values.spec.map { " · \($0.neuralCores / max(1, values.part.of)) cores" } ?? "")) {
+                    let units = max(1, (values.spec?.neuralUnits ?? 1) / max(1, values.part.of))
+                    HStack(spacing: 6) {
+                        ForEach(0..<units, id: \.self) { _ in
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 2) {
+                                ForEach(0..<16, id: \.self) { _ in
+                                    RoundedRectangle(cornerRadius: 1.5).fill(Palette.neural.opacity(glowOnly ? 0 : 0.35)).frame(height: compact || dense ? 6 : (units > 1 ? 10 : 14))
                                 }
                             }
-                        }
-                    }
-                }
-            }
-            .frame(height: h * (twoDies ? 0.3 : 0.26))
-            HStack(spacing: 8) {
-                block(.neural, caption: i.chip.contains("M5") ? "Neural Engine · 16 cores" : "Neural Engine") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 2) {
-                        ForEach(0..<16, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 1.5).fill(Palette.neural.opacity(glowOnly ? 0 : 0.35)).frame(height: compact ? 10 : 16)
                         }
                     }
                 }
@@ -411,11 +500,39 @@ struct DieView: View {
         }
     }
 
+    /// A level's cores, one group per cluster. The fastest tier is drawn tall.
+    private func levelCores(_ l: CoreLevel, _ loads: [Double], _ mhz: [Double?]) -> some View {
+        let tall = l.index == 0
+        let clusters = max(1, min(l.clusters / max(1, values.part.of), loads.count))
+        let per = max(1, Int((Double(loads.count) / Double(clusters)).rounded(.up)))
+        let cols = tall ? (per <= 4 ? per : Int((Double(per) / 2).rounded(.up))) : min(3, per)
+        let hue = Palette.level(l)
+        return HStack(spacing: 8) {
+            ForEach(0..<clusters, id: \.self) { c in
+                let slice = Array(loads.dropFirst(c * per).prefix(per))
+                VStack(spacing: 4) {
+                    ForEach(0..<Int((Double(slice.count) / Double(cols)).rounded(.up)), id: \.self) { r in
+                        HStack(spacing: 4) {
+                            ForEach(0..<cols, id: \.self) { k in
+                                let n = r * cols + k
+                                if n < slice.count {
+                                    core(slice[n], c * per + n < mhz.count ? mhz[c * per + n] : nil, hue, tall: tall && cols <= 4)
+                                } else { Color.clear }
+                            }
+                        }
+                    }
+                }
+                .padding(clusters > 1 ? 3 : 0)
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(clusters > 1 && !glowOnly ? hue.opacity(0.25) : .clear, lineWidth: 1))
+            }
+        }
+    }
+
     private func gpuSide(w: CGFloat, h: CGFloat, withMemory: Bool) -> some View {
-        let n = max(1, i.gpuCores ?? 10)
-        let cols = n <= 10 ? 5 : n <= 20 ? 5 : 8
+        let n = values.gpuCores
+        let cols = n <= 12 ? (n % 6 == 0 ? 6 : 5) : n <= 20 ? (n == 19 ? 5 : 5) : n <= 32 ? 8 : 10
         return VStack(spacing: 8) {
-            if withMemory { memoryStrip }
+            if withMemory { memoryStrip(top: true) }
             block(.gpu, caption: "GPU · \(n) cores · \(Int(values.gpu.rounded()))% busy") {
                 TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                     let phase = Int(ctx.date.timeIntervalSinceReferenceDate * 4)
@@ -441,7 +558,7 @@ struct DieView: View {
                 }
             }
             .frame(height: max(44, h * 0.14))
-            if withMemory { memoryStrip }
+            if withMemory { memoryStrip(top: false) }
         }
     }
 
@@ -457,7 +574,7 @@ struct DieView: View {
             RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.gpu.opacity(glowOnly ? 0 : 0.18 + 0.5 * v / 100), lineWidth: 1)
             VStack(spacing: 3) {
                 HStack {
-                    Text(glowOnly ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    Text(glowOnly || dense || values.gpuCores > 20 ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Color(hex: 0x8C93A1))
                     Spacer()
                     RoundedRectangle(cornerRadius: 1).fill(Palette.gpu.opacity(glowOnly ? 0 : 0.25 + 0.5 * v / 100)).frame(width: 7, height: 7)
@@ -475,7 +592,7 @@ struct DieView: View {
                         }
                     }
                 }
-                if i.chip.contains("M5") {
+                if values.spec?.gpuNeuralAccelerators ?? i.chip.contains("M5") {
                     RoundedRectangle(cornerRadius: 1.5)
                         .fill(Palette.neural.opacity(glowOnly ? 0 : 0.35))
                         .frame(height: compact ? 3 : 5)
@@ -517,17 +634,18 @@ struct DieView: View {
                 .padding(tall ? 5 : 3)
                 .allowsHitTesting(false)
             }
-            if !glowOnly && !compact {
+            if !glowOnly && !compact && !dense {
                 VStack(spacing: 1) {
                     Spacer()
                     Text("\(Int(v.rounded()))%").font(.system(size: tall ? 13 : 10, weight: .bold, design: .rounded)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     if tall, let mhz { Text(String(format: "%.2f GHz", mhz / 1000)).font(.system(size: 9)).foregroundStyle(Color(hex: 0xC5CAD3)) }
                 }
                 .padding(.bottom, 4)
                 .foregroundStyle(Color(hex: 0xECEEF2))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: tall ? 40 : 22, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: dense ? 8 : (tall ? 40 : 22), maxHeight: .infinity)
     }
 
     private func stripes(_ c: Color) -> some View {
@@ -548,6 +666,7 @@ struct DieView: View {
             c()
         }
             .padding(5)
+            .anchorPreference(key: BlockAnchors.self, value: .bounds) { [keyPrefix + "\(b)": $0] }
             .overlay(RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(selected == b && !glowOnly ? Color(hex: 0xECEEF2) : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
@@ -555,41 +674,96 @@ struct DieView: View {
     }
 }
 
-/// Dots flowing from unified memory to the busy blocks. Their number follows
-/// the live load; it shows activity, not measured memory bandwidth.
-struct TrafficLayer: View {
-    let values: DieValues
-    let twoDies: Bool
+/// Where each block sits on screen, so routes connect to real edges.
+struct BlockAnchors: PreferenceKey {
+    static var defaultValue: [String: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
 
-    private struct Route { let from: CGPoint; let to: CGPoint; let color: Color; let count: Int }
+/// Wiring from the memory controllers to each block: stubs into a bus along the
+/// top and bottom, a spine between the CPU and GPU, and right-angle routes into
+/// each block. A route brightens with its block's live load and carries packets
+/// in proportion to it. This shows activity, not measured memory bandwidth.
+struct RouteLayer: View {
+    let frames: [String: CGRect]
+    let values: DieValues
+
+    private struct Route { let points: [CGPoint]; let color: Color; let level: Double; let starts: [CGFloat]; let busY: CGFloat }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
-            Canvas { gc, size in
+            Canvas { gc, _ in
+                guard let top = frames["memTop"], let bot = frames["memBot"],
+                      let gpu = frames["gpu"], let hi = frames["level(0)"] else { return }
+                let wire = Color(hex: 0x3A404C)
+                let spineX = (hi.maxX + gpu.minX) / 2
+                let busTop = top.maxY + 6, busBot = bot.minY - 6
+                func mcX(_ strip: CGRect) -> [CGFloat] { (0..<8).map { strip.minX + (CGFloat($0) + 0.5) * strip.width / 8 } }
+                let topX = mcX(top), botX = mcX(bot)
+
+                // Static wiring: controller stubs, the two buses and the spine.
+                var w = Path()
+                for x in topX { w.move(to: CGPoint(x: x, y: top.maxY)); w.addLine(to: CGPoint(x: x, y: busTop)) }
+                for x in botX { w.move(to: CGPoint(x: x, y: bot.minY)); w.addLine(to: CGPoint(x: x, y: busBot)) }
+                w.move(to: CGPoint(x: min(spineX, top.minX), y: busTop)); w.addLine(to: CGPoint(x: max(spineX, top.maxX), y: busTop))
+                w.move(to: CGPoint(x: min(spineX, bot.minX), y: busBot)); w.addLine(to: CGPoint(x: max(spineX, bot.maxX), y: busBot))
+                w.move(to: CGPoint(x: spineX, y: busTop)); w.addLine(to: CGPoint(x: spineX, y: busBot))
+                gc.stroke(w, with: .color(wire), lineWidth: 1)
+
                 func avg(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
-                let hi = avg(values.high), lo = avg(values.low), gpu = values.gpu
-                let routes: [Route] = twoDies ? [
-                    Route(from: CGPoint(x: 0.75, y: 0.03), to: CGPoint(x: 0.75, y: 0.45), color: Palette.gpu, count: Int(gpu / 100 * 14)),
-                    Route(from: CGPoint(x: 0.75, y: 0.97), to: CGPoint(x: 0.22, y: 0.42), color: Palette.perf, count: Int(hi / 100 * 10)),
-                    Route(from: CGPoint(x: 0.75, y: 0.97), to: CGPoint(x: 0.22, y: 0.68), color: Palette.eff, count: Int(lo / 100 * 8)),
-                ] : [
-                    Route(from: CGPoint(x: 0.72, y: 0.03), to: CGPoint(x: 0.72, y: 0.42), color: Palette.gpu, count: Int(gpu / 100 * 14)),
-                    Route(from: CGPoint(x: 0.22, y: 0.03), to: CGPoint(x: 0.22, y: 0.42), color: Palette.perf, count: Int(hi / 100 * 10)),
-                    Route(from: CGPoint(x: 0.22, y: 0.97), to: CGPoint(x: 0.22, y: 0.72), color: Palette.eff, count: Int(lo / 100 * 8)),
-                ]
-                for (ri, r) in routes.enumerated() where r.count > 0 {
-                    for k in 0..<r.count {
-                        let seed = Double(ri * 37 + k * 13)
-                        let p = (t * 0.45 + seed / Double(max(1, r.count)) * 0.9).truncatingRemainder(dividingBy: 1)
-                        let jitter = (sin(seed * 1.7) * 0.06)
-                        let x = (r.from.x + (r.to.x - r.from.x) * p + jitter) * size.width
-                        let y = (r.from.y + (r.to.y - r.from.y) * p) * size.height
-                        let fade = sin(p * .pi)
-                        gc.fill(Path(ellipseIn: CGRect(x: x - 2, y: y - 2, width: 4, height: 4)), with: .color(r.color.opacity(0.85 * fade)))
+                func route(_ key: String, fromTop: Bool, _ color: Color, _ level: Double, offset: CGFloat) -> Route? {
+                    guard let r = frames[key] else { return nil }
+                    let busY = fromTop ? busTop : busBot
+                    let y = min(max(r.midY + offset, r.minY + 8), r.maxY - 8)
+                    let edgeX = r.midX > spineX ? r.minX : r.maxX
+                    let x = spineX + (r.midX > spineX ? 4 : -4) + offset * 0.2
+                    return Route(points: [CGPoint(x: x, y: busY), CGPoint(x: x, y: y), CGPoint(x: edgeX, y: y)],
+                                 color: color, level: min(1, level / 100), starts: fromTop ? topX : botX, busY: busY)
+                }
+                var routes = [route("gpu", fromTop: true, Palette.gpu, values.gpu, offset: -10)]
+                for l in values.info.levels {
+                    let loads = l.index < values.loads.count ? values.loads[l.index] : []
+                    routes.append(route("level(\(l.index))", fromTop: l.index == 0, Palette.level(l), avg(loads), offset: CGFloat(l.index) * 6))
+                }
+                routes.append(route("neural", fromTop: false, Palette.neural, 0, offset: 0))
+                let drawn = routes.compactMap { $0 }
+
+                for r in drawn {
+                    var p = Path()
+                    p.addLines(r.points)
+                    gc.stroke(p, with: .color(r.color.opacity(0.22 + 0.6 * r.level)), style: StrokeStyle(lineWidth: 1.2 + 1.6 * r.level, lineCap: .round, lineJoin: .round))
+                    guard r.level > 0.02 else { continue }
+                    let n = 2 + Int(r.level * 7)
+                    for k in 0..<n {
+                        // Each packet leaves a controller, runs along the bus to the spine, then into the block.
+                        let start = CGPoint(x: r.starts[(k * 3 + Int(r.points[0].x)) % r.starts.count], y: r.busY)
+                        let path = [start] + r.points
+                        let phase = (t * (0.25 + 0.35 * r.level) + Double(k) / Double(n)).truncatingRemainder(dividingBy: 1)
+                        let pt = Self.point(on: path, at: phase)
+                        let fade = min(1, sin(phase * .pi) * 1.6)
+                        gc.fill(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(r.color.opacity(0.22 * fade)))
+                        gc.fill(Path(ellipseIn: CGRect(x: pt.x - 2.2, y: pt.y - 2.2, width: 4.4, height: 4.4)), with: .color(r.color.opacity(0.95 * fade)))
                     }
                 }
             }
         }
+    }
+
+    static func point(on pts: [CGPoint], at f: Double) -> CGPoint {
+        let segs = zip(pts, pts.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }
+        let total = segs.reduce(0, +)
+        guard total > 0 else { return pts.first ?? .zero }
+        var d = CGFloat(f) * total
+        for (i, len) in segs.enumerated() {
+            if d <= len || i == segs.count - 1 {
+                let a = pts[i], b = pts[i + 1], u = len > 0 ? min(1, d / len) : 0
+                return CGPoint(x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u)
+            }
+            d -= len
+        }
+        return pts.last ?? .zero
     }
 }

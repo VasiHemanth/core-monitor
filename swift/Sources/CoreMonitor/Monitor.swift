@@ -31,9 +31,9 @@ final class Monitor: ObservableObject {
 
     let info: ChipInfo
     @Published private(set) var snap = Snapshot()
-    @Published private(set) var histE: [HistoryPoint] = []
-    @Published private(set) var histP: [HistoryPoint] = []
+    @Published private(set) var histLevels: [[HistoryPoint]] = []
     @Published private(set) var histG: [HistoryPoint] = []
+    @Published private(set) var histT: [HistoryPoint] = []   // load = hottest die sensor, °C
     @Published var selected: Int32?
     @Published private(set) var loopsRunning = 0
     @Published private(set) var loopKind = ""
@@ -213,12 +213,15 @@ final class Monitor: ObservableObject {
     private func apply(_ s: Snapshot) {
         snap = s
         tickCount += 1
-        histE.append(HistoryPoint(id: tickCount, load: load(.eff), clock: clockPercent(.eff)))
-        histP.append(HistoryPoint(id: tickCount, load: load(.perf), clock: clockPercent(.perf)))
-        if histE.count > 90 { histE.removeFirst(histE.count - 90) }
-        if histP.count > 90 { histP.removeFirst(histP.count - 90) }
+        if histLevels.count != info.levels.count { histLevels = Array(repeating: [], count: info.levels.count) }
+        for k in info.levels.indices {
+            histLevels[k].append(HistoryPoint(id: tickCount, load: load(level: k), clock: clockPercent(level: k)))
+            if histLevels[k].count > 90 { histLevels[k].removeFirst(histLevels[k].count - 90) }
+        }
         histG.append(HistoryPoint(id: tickCount, load: s.gpuUtil ?? 0, clock: s.gpuActive ?? 0))
         if histG.count > 90 { histG.removeFirst(histG.count - 90) }
+        if let t = s.temps.chipMax { histT.append(HistoryPoint(id: tickCount, load: t, clock: s.temps.chipAvg ?? t)) }
+        if histT.count > 180 { histT.removeFirst(histT.count - 180) }
         if selected == nil || !s.procs.contains(where: { $0.pid == selected }) {
             selected = s.procs.first?.pid
         }
@@ -234,8 +237,29 @@ final class Monitor: ObservableObject {
 
     // MARK: Derived values
 
-    func ids(_ c: Cluster) -> Range<Int> {
-        c == .eff ? 0..<info.nEff : info.nEff..<(info.nEff + info.nPerf)
+    func ids(_ c: Cluster) -> Range<Int> { ids(level: c == .perf ? 0 : max(0, info.levels.count - 1)) }
+
+    func ids(level k: Int) -> Range<Int> {
+        guard info.levels.indices.contains(k) else { return 0..<0 }
+        return info.levels[k].cpuIDs
+    }
+
+    func load(level k: Int) -> Double {
+        let r = ids(level: k).filter { $0 < snap.loads.count }
+        guard !r.isEmpty else { return 0 }
+        return r.map { snap.loads[$0] }.reduce(0, +) / Double(r.count)
+    }
+
+    /// Cluster clocks are read for the fastest and slowest tiers; a middle tier has none yet.
+    func mhz(level k: Int) -> Double? {
+        k == 0 ? snap.pMHz : k == info.levels.count - 1 ? snap.eMHz : nil
+    }
+    func maxMHz(level k: Int) -> Double? {
+        k == 0 ? info.pMaxMHz : k == info.levels.count - 1 ? info.eMaxMHz : nil
+    }
+    func clockPercent(level k: Int) -> Double {
+        guard let m = mhz(level: k), let top = maxMHz(level: k), top > 0 else { return 0 }
+        return min(100, m / top * 100)
     }
 
     func load(_ c: Cluster) -> Double {

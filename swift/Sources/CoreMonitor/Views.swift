@@ -26,6 +26,11 @@ struct Palette {
 
     static func cluster(_ c: Cluster) -> Color { c == .perf ? perf : eff }
 
+    /// Fastest tier orange, efficiency cores blue, any middle tier amber.
+    static func level(_ l: CoreLevel) -> Color {
+        l.index == 0 ? perf : l.isEfficiency ? Color(hex: 0x3D7BFF) : Color(hex: 0xF2C14E)
+    }
+
     static func qos(_ q: QoS) -> Color {
         switch q {
         case .interactive: Color(hex: 0xE5484D)
@@ -79,8 +84,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             header(pal)
             HStack(alignment: .top, spacing: 14) {
-                ClusterCard(cluster: .perf)
-                ClusterCard(cluster: .eff)
+                ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0) }
                 VStack(spacing: 14) {
                     InsightCard()
                     CoolingCard()
@@ -109,7 +113,7 @@ struct ContentView: View {
     private func header(_ pal: Palette) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text("Core Monitor").font(.system(size: 30, weight: .bold, design: .rounded))
-            Text([m.info.product, "\(m.info.cpuCores)-core CPU (\(m.info.nPerf) \(m.info.perfName) + \(m.info.nEff) \(m.info.lowName.lowercased()))",
+            Text([m.info.product, "\(m.info.cpuCores)-core CPU (\(m.info.cpuSummary))",
                   m.info.gpuCores.map { "\($0)-core GPU" }, "\(m.info.memGB) GB"].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 13)).foregroundStyle(pal.mute)
             Spacer()
@@ -150,45 +154,47 @@ struct ContentView: View {
 // MARK: - Cluster card
 
 struct ClusterCard: View {
-    let cluster: Cluster
+    let level: CoreLevel
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let pal = Palette(scheme)
-        let hue = Palette.cluster(cluster)
-        let name = cluster == .perf ? "\(m.info.perfName) cluster" : "\(m.info.lowName) cluster"
-        let ids = Array(m.ids(cluster))
-        let columns = cluster == .perf ? 2 : 3
+        let hue = Palette.level(level)
+        let ids = Array(m.ids(level: level.index))
+        let tall = level.index == 0
+        let columns = tall ? 2 : 3
+        let short = level.isEfficiency ? "Eff" : level.index == 0 ? level.name : String(level.name.prefix(4))
         Card(fill: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 7) {
                             RoundedRectangle(cornerRadius: 3).fill(hue).frame(width: 10, height: 10)
-                            Text(name).font(.system(size: 15, weight: .semibold))
+                            Text("\(level.name) cluster\(level.clusters > 1 ? "s" : "")").font(.system(size: 15, weight: .semibold))
                         }
-                        Text([(cluster == .perf ? m.info.pL2MB : m.info.eL2MB).map { "\($0) MB shared L2" },
-                              m.maxMHz(cluster).map { "up to \(ghz($0))" }].compactMap { $0 }.joined(separator: " · "))
+                        Text([level.clusters > 1 ? "\(level.clusters) clusters" : nil,
+                              level.l2MB.map { "\($0) MB \(level.clusters > 1 ? "L2 each" : "shared L2")" },
+                              m.maxMHz(level: level.index).map { "up to \(ghz($0))" }].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 12)).foregroundStyle(pal.mute)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text("\(Int(m.load(cluster).rounded()))%")
+                        Text("\(Int(m.load(level: level.index).rounded()))%")
                             .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
                         Text("load").font(.system(size: 11)).foregroundStyle(pal.mute)
                     }
                 }
-                ClockGauge(cluster: cluster)
+                ClockGauge(level: level)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
                     ForEach(Array(ids.enumerated()), id: \.element) { n, id in
-                        CoreTile(label: "\(cluster == .perf ? m.info.perfName : (ChipNames.lowIsEfficiency ? "Eff" : "Perf")) \(n)", cpu: id,
+                        CoreTile(label: "\(short) \(n)", cpu: id,
                                  load: id < m.snap.loads.count ? m.snap.loads[id] : 0,
                                  mhz: id < m.snap.coreMHz.count ? m.snap.coreMHz[id] : nil,
-                                 hue: hue, tall: cluster == .perf)
+                                 hue: hue, tall: tall)
                     }
                 }
-                HistoryChart(points: cluster == .perf ? m.histP : m.histE, hue: hue)
+                HistoryChart(points: level.index < m.histLevels.count ? m.histLevels[level.index] : [], hue: hue)
                     .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -198,25 +204,26 @@ struct ClusterCard: View {
 }
 
 struct ClockGauge: View {
-    let cluster: Cluster
+    let level: CoreLevel
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let pal = Palette(scheme)
-        let hue = Palette.cluster(cluster)
+        let hue = Palette.level(level)
+        let mhz = m.mhz(level: level.index)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("Clock").font(.system(size: 12)).foregroundStyle(pal.mute)
                 Spacer()
-                Text(m.snap.clocksAvailable ? ghz(m.mhz(cluster)) : "Not available")
+                Text(m.snap.clocksAvailable && mhz != nil ? ghz(mhz) : "Not available")
                     .font(.system(size: 12, weight: .semibold)).monospacedDigit()
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(pal.well)
                     Capsule().fill(hue.opacity(0.85))
-                        .frame(width: max(4, g.size.width * m.clockPercent(cluster) / 100))
+                        .frame(width: max(4, g.size.width * m.clockPercent(level: level.index) / 100))
                 }
             }
             .frame(height: 6)
@@ -582,12 +589,17 @@ struct MenuPanel: View {
         let pal = Palette(scheme)
         VStack(alignment: .leading, spacing: 12) {
             Text(m.info.chip).font(.system(size: 13, weight: .semibold))
-            clusterRow(.perf, "\(m.info.perfName)", pal)
-            clusterRow(.eff, m.info.lowName, pal)
+            ForEach(m.info.levels, id: \.index) { levelRow($0, pal) }
             HStack {
                 Text("GPU").font(.system(size: 12))
                 Spacer()
                 Text(m.snap.gpuUtil.map { "\(Int($0))%" } ?? "–").font(.system(size: 12, weight: .semibold)).monospacedDigit()
+            }
+            HStack {
+                Text("Chip temperature").font(.system(size: 12))
+                Spacer()
+                Text(celsius(m.snap.temps.chipMax)).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                    .foregroundStyle(heat(m.snap.temps.chipMax ?? 0))
             }
             HStack {
                 Text("Thermal pressure").font(.system(size: 12))
@@ -632,6 +644,24 @@ struct MenuPanel: View {
         }
         .padding(14)
         .frame(width: 280)
+    }
+
+    private func levelRow(_ l: CoreLevel, _ pal: Palette) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                RoundedRectangle(cornerRadius: 2).fill(Palette.level(l)).frame(width: 8, height: 8)
+                Text(l.name).font(.system(size: 12))
+                Spacer()
+                Text("\(Int(m.load(level: l.index).rounded()))%" + (m.mhz(level: l.index).map { " · \(ghz($0))" } ?? ""))
+                    .font(.system(size: 12, weight: .semibold)).monospacedDigit()
+            }
+            HStack(spacing: 3) {
+                ForEach(Array(m.ids(level: l.index)), id: \.self) { id in
+                    let v = id < m.snap.loads.count ? m.snap.loads[id] : 0
+                    RoundedRectangle(cornerRadius: 2).fill(Palette.level(l).opacity(0.15 + 0.85 * v / 100)).frame(height: 14)
+                }
+            }
+        }
     }
 
     private func clusterRow(_ c: Cluster, _ name: String, _ pal: Palette) -> some View {

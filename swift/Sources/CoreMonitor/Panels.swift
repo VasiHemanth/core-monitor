@@ -44,13 +44,12 @@ struct CoolingCard: View {
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(levelColor(t).opacity(0.13), in: Capsule())
                 }
+                TempStrip()
                 Text(m.cooling.headline).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(m.cooling.throttling ? Color(hex: 0xE5484D) : pal.ink)
                 Text(m.cooling.detail).font(.system(size: 12)).foregroundStyle(pal.mute)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(m.info.isFanless ? "\(m.info.product) has no fan: cooling is passive, so heat shows up as lower clocks."
-                                      : "\(m.info.product) has active cooling.")
-                    .font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
+                    .help(m.info.isFanless ? "\(m.info.product) has no fan: cooling is passive, so heat shows up as lower clocks." : "\(m.info.product) has active cooling.")
                 Divider().overlay(pal.line)
                 HStack(spacing: 6) {
                     Text(m.loopsRunning > 0 ? "Load test running" : "Load test").font(.system(size: 12, weight: .semibold))
@@ -66,6 +65,47 @@ struct CoolingCard: View {
             }
         }
     }
+}
+
+// MARK: - Temperature
+
+func celsius(_ v: Double?) -> String { v.map { String(format: "%.0f°C", $0) } ?? "–" }
+
+/// Chip, SSD and battery temperatures with a short history of the hottest die sensor.
+struct TempStrip: View {
+    @EnvironmentObject var m: Monitor
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let pal = Palette(scheme)
+        let t = m.snap.temps
+        if t.chipMax != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(celsius(t.chipMax)).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(heat(t.chipMax ?? 0))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Chip, hottest of \(t.chipSensors) sensors").font(.system(size: 11)).foregroundStyle(pal.mute)
+                        Text("Average \(celsius(t.chipAvg)) · SSD \(celsius(t.ssd)) · Battery \(celsius(t.battery))")
+                            .font(.system(size: 11)).foregroundStyle(pal.mute)
+                    }
+                }
+                Chart(m.histT) { p in
+                    LineMark(x: .value("t", p.id), y: .value("°C", p.load)).foregroundStyle(heat(p.load))
+                        .interpolationMethod(.monotone)
+                }
+                .chartYScale(domain: 30...105)
+                .chartXScale(domain: max(0, (m.histT.last?.id ?? 0) - 179)...max(180, m.histT.last?.id ?? 0))
+                .chartXAxis(.hidden)
+                .chartYAxis { AxisMarks(values: [40, 70, 100]) { v in AxisGridLine().foregroundStyle(pal.line); AxisValueLabel { Text("\(v.as(Int.self) ?? 0)°").font(.system(size: 9)).foregroundStyle(pal.mute) } } }
+                .frame(height: 32)
+            }
+        }
+    }
+}
+
+/// Green to orange to red as the die heats up.
+func heat(_ c: Double) -> Color {
+    c < 60 ? Color(hex: 0x30A46C) : c < 80 ? Color(hex: 0xE5A000) : c < 95 ? Color(hex: 0xF76B15) : Color(hex: 0xE5484D)
 }
 
 // MARK: - Power
@@ -89,10 +129,8 @@ struct PowerCard: View {
                     Text([b.healthPercent.map { "Maximum capacity \($0)%" } ?? b.rawPercent.map { "Estimated capacity \($0)%" },
                           b.condition, b.cycles.map { "\($0) cycles" }].compactMap { $0 }.joined(separator: " · "))
                         .font(.system(size: 11)).foregroundStyle(pal.mute)
-                    if let f = b.fullMAh, let d = b.designMAh {
-                        Text("Holds \(f) of \(d) mAh at full charge right now. macOS's maximum capacity uses its own battery model, so it reads higher.")
-                            .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
-                    }
+                        .help(b.fullMAh.flatMap { f in b.designMAh.map { "Holds \(f) of \($0) mAh at full charge right now. macOS's maximum capacity uses its own battery model, so it reads higher." } } ?? "")
+
                 }
                 Divider().overlay(pal.line)
                 Text(m.snap.awake.isEmpty ? "Nothing is holding your Mac awake." : "Holding your Mac awake")

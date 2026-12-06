@@ -68,10 +68,18 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 - **Chip view**: open it from the header, the menu bar or the GPU popover. It's a stylized floor plan generated from the detected layout: one die on M5, a CPU die beside a GPU die on M5 Pro and Max.
   - **Whole Mac:** cores fill with live load and show their clocks, and GPU cells light with GPU busy %.
   - **A pinned app:** the floor plan lights by that app's measured share of each cluster and its GPU share.
+  - **Wiring:** memory controllers connect through buses and a spine to every block. Each route brightens with its block's load and carries packets in proportion. This shows activity, not measured bandwidth.
   - **Floor plan / 3D:** the 3D view tilts the die with its activity layer lifted above it. Drag to rotate.
 
   Block positions are illustrative, since Apple doesn't publish them; counts come from the Mac.
-- **Cluster names** come from macOS (`hw.perflevel1.name`): "Efficiency" on M5, "Performance" on M5 Pro and Max, which have no efficiency cores.
+- **Core levels** come from macOS: `hw.nperflevels`, then each level's name, core count, clusters (`cpusperl2`) and L2. The app draws one cluster card per level, so it handles every layout so far:
+  - two levels on M1 to M5
+  - "Super" plus "Performance" on M5 Pro and Max, which have no efficiency cores
+  - three levels on M6
+- **Chip catalog** (`ChipCatalog.swift`): what macOS can't report, from Apple's specs. That's dies, Neural Engine size, peak bandwidth and system cache, for every chip from M1 to M6. M7 is still only rumored.
+  - The floor plan follows the catalog: one die; a CPU die beside a GPU die on M5 Pro and Max; or two packages joined by UltraFusion on every Ultra.
+  - **Preview** in the chip view draws any chip in the catalog with simulated load.
+- **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
 
 ## Checks from the command line
 
