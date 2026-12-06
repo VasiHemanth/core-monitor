@@ -572,6 +572,7 @@ struct Pill: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 6)
             .foregroundStyle(tint)
             .background(tint.opacity(configuration.isPressed ? 0.26 : 0.13), in: Capsule())
@@ -686,8 +687,8 @@ struct MenuPanel: View {
             }
             Text(m.cooling.throttling ? m.cooling.headline : m.insight.title).font(.system(size: 12)).foregroundStyle(pal.mute)
             Divider()
-            HStack {
-                Button("Open Core Monitor") {
+            HStack(spacing: 6) {
+                Button("Open") {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
@@ -695,7 +696,8 @@ struct MenuPanel: View {
                 Button("Chip view") { openWindow(id: "chip"); NSApp.activate(ignoringOtherApps: true) }.buttonStyle(Pill(tint: pal.mute))
                 SettingsLink { Text("Settings") }.buttonStyle(Pill(tint: pal.mute))
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(Pill(tint: pal.mute))
+                Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
+                    .buttonStyle(Pill(tint: pal.mute)).help("Quit Core Monitor").accessibilityLabel("Quit")
             }
         }
         .padding(14)

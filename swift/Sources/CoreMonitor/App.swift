@@ -62,7 +62,7 @@ struct CoreMonitorApp: App {
 enum Snapshot2PNG {
     static func write<V: View>(_ view: V, _ path: String, scale: CGFloat = 2) {
         let r = ImageRenderer(content: view)
-        r.scale = scale
+        r.scale = ProcessInfo.processInfo.environment["SNAPSCALE"].flatMap { Double($0) }.map { CGFloat($0) } ?? scale   // SNAPSCALE=2 for sharp marketing shots
         guard let img = r.nsImage, let tiff = img.tiffRepresentation,
               let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) else {
             print("render failed: \(path)"); return

@@ -1,0 +1,41 @@
+# Push a tag like v1.0.0 and this builds Core Monitor on a macOS runner, packs it
+# into CoreMonitor.dmg and attaches it to a GitHub Release. The landing page's
+# download button points at releases/latest/download/CoreMonitor.dmg.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the DMG
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          export VERSION="${TAG#v}"
+          swift/package-dmg.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" swift/build/CoreMonitor.dmg --clobber
+          else
+            gh release create "$TAG" swift/build/CoreMonitor.dmg --title "Core Monitor ${TAG#v}" --generate-notes
+          fi

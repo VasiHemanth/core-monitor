@@ -2,6 +2,12 @@
 
 A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency clusters on Apple Silicon.
 
+## Install
+
+Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) from the latest release, open it and drag Core Monitor into Applications. The app isn't notarized yet, so the first time you open it, Control-click it and choose Open (or use Open Anyway in System Settings → Privacy & Security).
+
+## Build from source
+
 Needs macOS 14 or later on Apple Silicon and the Xcode command line tools (`xcode-select --install`).
 
 ```bash
@@ -105,3 +111,10 @@ PIN=Blender .build/release/CoreMonitor --selftest 5 # also prints pinned-app mea
 The Background, Normal and Fill all buttons start busy loops so you can watch where macOS puts the work. Each loop exits on its own after the length set in Settings (60 s by default), even if the app is force-quit.
 
 Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware is detected at launch, so other Apple Silicon Macs should work, but they haven't been tested.
+
+## Releases and the landing page
+
+- `swift/package-dmg.sh` builds the app and wraps it in `swift/build/CoreMonitor.dmg`, with a link to Applications for drag-to-install.
+- Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the DMG on a macOS runner and attaches it to a GitHub Release with that tag.
+- The landing page is `docs/index.html`. `.github/workflows/pages.yml` publishes it to GitHub Pages whenever `docs/` changes on main. Its download buttons point at `releases/latest/download/CoreMonitor.dmg`, so they always fetch the newest release.
+- Run the snapshot command with `SNAPSCALE=2` to get sharp screenshots for the page.
