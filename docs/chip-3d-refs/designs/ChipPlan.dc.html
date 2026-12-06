@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chip view floor plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0E1014}
+.cv button{font-family:inherit;cursor:pointer;margin:0}
+.cv button:focus-visible{outline:2px solid #ECEEF2;outline-offset:2px}
+@keyframes tTop{0%{transform:translate(var(--a),44px);opacity:0}8%{opacity:1}14%{transform:translate(var(--a),61px)}45%{transform:translate(var(--s),61px)}88%{transform:translate(var(--s),var(--b))}94%{opacity:1}100%{transform:translate(var(--c),var(--b));opacity:0}}
+@keyframes tBot{0%{transform:translate(var(--a),576px);opacity:0}8%{opacity:1}14%{transform:translate(var(--a),557px)}45%{transform:translate(var(--s),557px)}88%{transform:translate(var(--s),var(--b))}94%{opacity:1}100%{transform:translate(var(--c),var(--b));opacity:0}}
+</style>
+</helmet>
+<div class="cv" style="width: 1240px; height: 900px; position: relative; overflow: hidden; background: #0E1014; color: #ECEEF2; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif;">
+  <div style="position: absolute; left: 32px; top: 22px; font-size: 20px; font-weight: 600;">Chip view: live floor plan</div>
+  <div style="position: absolute; left: 300px; top: 28px; font-size: 13px; color: #8C93A1;">Simulated load. Click any block for details.</div>
+
+  <div style="position: absolute; left: 32px; top: 66px; display: flex; gap: 6px; align-items: center;">
+    <span style="font-size: 12px; color: #8C93A1; margin-right: 4px;">Scenario</span>
+    <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="4"><button type="button" aria-pressed="{{s.pressed}}" style="{{s.style}}" onClick="{{s.onClick}}">{{s.label}}</button></sc-for>
+    <span style="font-size: 12px; color: #8C93A1; margin: 0 4px 0 22px;">Chip</span>
+    <sc-for list="{{variants}}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{v.pressed}}" style="{{v.style}}" onClick="{{v.onClick}}">{{v.label}}</button></sc-for>
+    <span style="font-size: 12px; color: #8C93A1; margin-left: 12px;">Floorplans are stylized; Apple hasn't published Pro and Max die layouts.</span>
+  </div>
+
+  <div style="position: absolute; left: 32px; top: 112px; width: 800px; height: 620px; box-sizing: border-box; border: 1px solid #2A2F38; border-radius: 10px; overflow: hidden; background-color: #12151A; background-image: linear-gradient(#181C22 1px, transparent 1px), linear-gradient(90deg, #181C22 1px, transparent 1px); background-size: 16px 16px;">
+    <sc-for list="{{dies}}" as="dd" hint-placeholder-count="2"><div style="{{dd.style}}"></div></sc-for>
+    <sc-for list="{{lines}}" as="ln" hint-placeholder-count="20"><div style="{{ln.style}}"></div></sc-for>
+    <sc-for list="{{blocks}}" as="b" hint-placeholder-count="11"><button type="button" style="{{b.style}}" onClick="{{b.onClick}}">{{b.label}}</button></sc-for>
+    <sc-for list="{{cells}}" as="c" hint-placeholder-count="40"><div style="{{c.style}}">{{c.label}}</div></sc-for>
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="10"><div style="{{d.style}}"></div></sc-for>
+    <div style="position: absolute; left: 736px; top: 14px; width: 58px; text-align: right; font-size: 13px; font-weight: 600;">{{chipLabel}}</div>
+    <div style="position: absolute; left: 736px; top: 32px; width: 58px; text-align: right; font-size: 10px; color: #8C93A1;">mem bw</div>
+    <div style="position: absolute; left: 768px; top: 72px; width: 8px; height: 476px; box-sizing: border-box; border: 1px solid #2A2F38; background: #1F232B;"></div>
+    <div style="{{meterStyle}}"></div>
+    <div style="position: absolute; left: 738px; top: 572px; width: 56px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;">{{bwUsed}}</div>
+    <div style="position: absolute; left: 738px; top: 590px; width: 56px; text-align: right; font-size: 10px; color: #8C93A1;">{{bwOf}}</div>
+  </div>
+
+  <div style="position: absolute; left: 32px; top: 748px; width: 800px; height: 120px; box-sizing: border-box; padding: 16px 18px; background: #171A20; border: 1px solid #2A2F38; border-radius: 10px;">
+    <div style="font-size: 12px; color: #8C93A1; margin-bottom: 6px;">Where the work lands: {{scenarioName}}</div>
+    <div style="font-size: 14px; line-height: 1.5;">{{scenarioNote}}</div>
+  </div>
+
+  <div style="position: absolute; left: 864px; top: 112px; width: 344px; height: 148px; box-sizing: border-box; padding: 14px 16px; background: #171A20; border: 1px solid #2A2F38; border-radius: 10px;">
+    <div style="font-size: 12px; color: #8C93A1; margin-bottom: 10px;">Legend</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px;">
+      <sc-for list="{{legend}}" as="g" hint-placeholder-count="7"><div style="display: flex; align-items: center; gap: 8px;"><span style="{{g.sw}}"></span>{{g.label}}</div></sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 864px; top: 272px; width: 344px; height: 262px; box-sizing: border-box; padding: 16px; background: #171A20; border: 1px solid #2A2F38; border-radius: 10px;">
+    <div style="font-size: 12px; color: #8C93A1; margin-bottom: 8px;">Selected block</div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600;"><span style="{{sel.sw}}"></span>{{sel.name}}</div>
+    <div style="font-size: 12px; color: #8C93A1; margin-top: 6px;">{{sel.count}}</div>
+    <div style="margin-top: 12px; padding: 9px 12px; background: #1F232B; border-radius: 6px;">
+      <div style="font-size: 11px; color: #8C93A1;">Live reading</div>
+      <div style="font-size: 15px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums;">{{sel.reading}}</div>
+    </div>
+    <div style="font-size: 13px; line-height: 1.5; margin-top: 12px;">{{sel.text}}</div>
+  </div>
+
+  <div style="position: absolute; left: 864px; top: 546px; width: 344px; display: flex; gap: 8px;">
+    <sc-for list="{{heads}}" as="h" hint-placeholder-count="3"><div style="flex: 1; box-sizing: border-box; height: 96px; padding: 12px; background: #171A20; border: 1px solid #2A2F38; border-radius: 10px;">
+      <div style="font-size: 11px; color: #8C93A1;">{{h.label}}</div>
+      <div style="font-size: 24px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums;">{{h.value}}</div>
+      <div style="height: 4px; margin-top: 10px; background: #1F232B; border-radius: 2px; overflow: hidden;"><div style="{{h.bar}}"></div></div>
+    </div></sc-for>
+  </div>
+
+  <div style="position: absolute; left: 864px; top: 652px; width: 344px; height: 80px; box-sizing: border-box; padding: 11px 14px; background: #171A20; border: 1px solid #2A2F38; border-radius: 10px;">
+    <div style="font-size: 11px; color: #8C93A1;">Unified memory traffic</div>
+    <div style="font-size: 18px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums;">{{bwLine}}</div>
+    <div style="height: 4px; margin-top: 8px; background: #1F232B; border-radius: 2px; overflow: hidden;"><div style="{{bwBar}}"></div></div>
+  </div>
+
+  <div style="position: absolute; left: 864px; top: 748px; width: 344px; height: 120px; box-sizing: border-box; padding: 14px 16px; border: 1px solid #2A2F38; border-radius: 10px; font-size: 12px; line-height: 1.55; color: #8C93A1;">{{dieNote}} Dots show memory requests flowing to the busiest blocks. Fill height on each core is its load; the number is its clock.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+// M5: verified on this Mac (sysctl and system_profiler). This Mac reports a 4.46 GHz Super max;
+// Apple quotes about 4.6 GHz.
+// M5 Pro and M5 Max (March 2026): core counts, GPU, NE, memory and bandwidth from Apple's announcement.
+// Pro and Max have no efficiency cores: 6 Super + 12 Performance (2 clusters of 6, 8 MB L2 each),
+// built as two dies (CPU die + GPU die). Clock maxes and memory controller counts for Pro and Max are
+// assumed placeholders, and all floorplans are stylized, not real die layouts.
+const CHIPS = {
+  'M5': { superN: 4, superL2: 16, superMax: 4.46, effN: 6, effL2: 6, effMax: 3.05, perfN: 0, perfL2: 0, perfMax: 0,
+    gpuN: 10, gpuNA: true, neN: 16, memGB: 32, bw: 153, chan: 4, dies: 1, media: 1, clocksKnown: true },
+  'M5 Pro': { superN: 6, superL2: 16, superMax: 4.46, effN: 0, effL2: 0, effMax: 0, perfN: 12, perfL2: 8, perfMax: 4.0,
+    gpuN: 20, gpuNA: false, neN: 16, memGB: 64, bw: 307, chan: 4, dies: 2, media: 1, clocksKnown: false },
+  'M5 Max': { superN: 6, superL2: 16, superMax: 4.46, effN: 0, effL2: 0, effMax: 0, perfN: 12, perfL2: 8, perfMax: 4.0,
+    gpuN: 40, gpuNA: false, neN: 16, memGB: 128, bw: 614, chan: 8, dies: 2, media: 2, clocksKnown: false }
+};
+const SUP = '#FF7A1A', EFF = '#3D7BFF', PERF = '#F2C14E', GPUC = '#C9CED8', NEC = '#12A594', MEMC = '#9B5DE5', NEU = '#8C93A1';
+const SCEN = {
+  idle: { label: 'Idle', sup: [0.03], eff: [0.1, 0.06, 0.04, 0.03, 0.02, 0.02], perf: [0.08, 0.05, 0.04, 0.03, 0.02, 0.02, 0.02], gpu: 0.03, ne: 0, media: 0, jit: 0.04,
+    noteE: 'Nothing demanding is running. Housekeeping threads sit on the efficiency cores and the Super cluster idles at its lowest clock.',
+    noteP: 'Nothing demanding is running. With no efficiency cores, housekeeping lands on one Performance cluster at low clocks while the Super cluster idles.' },
+  blender: { label: 'Blender render', sup: [0.96], eff: [0.9], perf: [0.93], gpu: 0.88, ne: 0.02, media: 0, jit: 0.06,
+    noteE: 'A Cycles render using GPU and CPU devices keeps both clusters and every GPU core near full, and memory traffic climbs toward the bandwidth limit.',
+    noteP: 'A Cycles render fills the Super cluster, both Performance clusters and the whole GPU die, and memory traffic climbs toward the bandwidth limit.' },
+  backup: { label: 'Background backup', sup: [0.02], eff: [0.62, 0.55, 0.48, 0.3, 0.12, 0.08], perf: [0.55, 0.48, 0.4, 0.25, 0.12, 0.08, 0.05, 0.04, 0.03, 0.03, 0.02, 0.02], gpu: 0.02, ne: 0, media: 0, jit: 0.12,
+    noteE: 'Time Machine runs at background QoS, so macOS keeps it on the efficiency cores. The Super cores stay idle even though they are free.',
+    noteP: 'There are no efficiency cores here, so background QoS work like Time Machine goes to the Performance clusters. The Super cores stay idle.' },
+  xcode: { label: 'Typing in Xcode', sup: [0.42, 0.12, 0.05, 0.03, 0.02, 0.02], eff: [0.25, 0.2, 0.12, 0.08, 0.05, 0.04], perf: [0.22, 0.18, 0.1, 0.06, 0.04, 0.03, 0.12, 0.06, 0.03, 0.02, 0.02, 0.02], gpu: 0.07, ne: 0.18, media: 0.02, jit: 0.5,
+    noteE: 'Keystrokes are short user-interactive bursts on one or two Super cores; indexing runs on efficiency cores, and code completion touches the Neural Engine.',
+    noteP: 'Keystrokes are short bursts on one or two Super cores; indexing runs on the Performance clusters, and code completion touches the Neural Engine.' }
+};
+const INFO = {
+  super: { name: 'Super cores', col: SUP, count: (c) => c.superN + ' cores in one cluster, ' + c.superL2 + ' MB shared L2' + (c.clocksKnown ? ', up to ' + c.superMax + ' GHz' : ''),
+    read: (v) => Math.round(v.supA * 100) + '% load, peak ' + v.supPeak + ' GHz',
+    text: 'macOS sends user-interactive and user-initiated threads here and raises the clock only while a thread needs the speed.' },
+  eff: { name: 'Efficiency cores', col: EFF, count: (c) => c.effN + ' cores in one cluster, ' + c.effL2 + ' MB shared L2, up to ' + c.effMax + ' GHz',
+    read: (v) => Math.round(v.bgA * 100) + '% load, peak ' + v.bgPeak + ' GHz',
+    text: 'Background QoS work is kept on these efficiency cores even when Super cores are idle.' },
+  perf: { name: 'Performance cores', col: PERF, count: (c) => c.perfN + ' cores in 2 clusters of 6, ' + c.perfL2 + ' MB L2 per cluster',
+    read: (v) => Math.round(v.bgA * 100) + '% load, peak ' + v.bgPeak + ' GHz',
+    text: 'With no efficiency cores on this chip, macOS runs background and utility work here, and spreads heavy parallel work here after the Super cores.' },
+  gpu: { name: 'GPU', col: GPUC, count: (c) => c.gpuN + ' cores' + (c.gpuNA ? ', each with a Neural Accelerator' : '') + (c.dies === 2 ? ', on the GPU die' : ''),
+    read: (v) => Math.round(v.gpu * 100) + '% busy',
+    text: 'Metal work from apps and the window server is queued here, reading the same memory as the CPU with no copy to separate VRAM.' },
+  ne: { name: 'Neural Engine', col: NEC, count: (c) => c.neN + ' cores' + (c.dies === 2 ? ', on the CPU die' : ''),
+    read: (v) => Math.round(v.ne * 100) + '% busy',
+    text: 'Core ML models such as Live Text and photo analysis run here when the model supports it, leaving the CPU and GPU free.' },
+  slc: { name: 'System level cache', col: NEU, count: () => 'Shared by CPU, GPU and Neural Engine',
+    read: (v) => v.bwUsed + ' GB/s passing through',
+    text: 'This cache sits in front of memory for every block, so repeated reads stay on chip instead of going out to DRAM.' },
+  media: { name: 'Media and display', col: NEU, count: (c) => (c.media === 2 ? 'Two media engines' : 'One media engine') + ' plus display engines',
+    read: (v) => Math.round(v.media * 100) + '% busy, 1 display',
+    text: 'Video encode and decode run in fixed-function hardware, and display engines scan out frames without using GPU cores.' },
+  io: { name: 'Thunderbolt and IO', col: NEU, count: () => 'Thunderbolt, SSD controller, PCIe, Secure Enclave',
+    read: (v) => v.backup ? 'SSD busy, backup reading' : 'Idle',
+    text: 'Storage and Thunderbolt traffic enters here, so a backup reading the SSD loads this block and the CPU, not the GPU.' },
+  mem: { name: 'Unified memory', col: MEMC, count: (c) => 'Up to ' + c.memGB + ' GB, about ' + c.bw + ' GB/s',
+    read: (v) => v.bwUsed + ' of ' + v.bw + ' GB/s',
+    text: 'CPU, GPU and Neural Engine share one memory pool, so macOS hands buffers between them without copying.' }
+};
+const TR = 'transition:left .6s ease,top .6s ease,width .6s ease,height .6s ease,opacity .5s,visibility .6s,box-shadow .35s,background-color .35s,border-color .35s;';
+const CELL = 'position:absolute;box-sizing:border-box;border:1px solid #2A2F38;border-radius:2px;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#ECEEF2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;opacity:1;' + TR;
+const STRIPE_V = 'repeating-linear-gradient(90deg,rgba(42,47,56,.8) 0 1px,transparent 1px 6px)';
+const STRIPE_H = 'repeating-linear-gradient(0deg,rgba(42,47,56,.9) 0 1px,transparent 1px 5px)';
+function clamp(v) { return Math.max(0, Math.min(1, v)); }
+function pick(a, i) { return a[Math.min(i, a.length - 1)]; }
+function avg(a) { return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; }
+function rgba(h, a) { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')'; }
+function rect(x, y, w, h) { return 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;'; }
+function wob(i, n) { const s = Math.sin(i * 12.99 + n * 0.7) * 43758; return s - Math.floor(s); }
+function mid(r) { return Math.round(r[1] + r[3] / 2); }
+function hidden(r) { return { style: CELL + rect(r[0] + r[2] / 2, r[1] + r[3] / 2, 0, 0) + 'opacity:0;', label: '' }; }
+function core(col, l, h) {
+  return 'background-color:#1F232B;background-image:' + STRIPE_V + ';border-color:' + rgba(col, 0.3 + 0.6 * l) +
+    ';box-shadow:inset 0 -' + Math.round((h - 2) * l) + 'px 0 ' + rgba(col, 0.5) + ',0 0 ' + Math.round(12 * l) + 'px ' + rgba(col, 0.5 * l) + ';';
+}
+function lit(col, l, base) {
+  return 'background-color:' + rgba(col, base + 0.5 * l) + ';background-image:' + STRIPE_H + ';border-color:' + rgba(col, 0.15 + 0.5 * l) +
+    ';box-shadow:0 0 ' + Math.round(10 * l) + 'px ' + rgba(col, 0.35 * l) + ';';
+}
+function geo(c) {
+  if (c.dies === 1) {
+    return { spine: 316, busX: 40, dieA: [24, 52, 724, 514], dieB: [748, 52, 0, 514],
+      super: [40, 70, 260, 176], eff: [40, 260, 260, 150], perfA: [40, 260, 130, 150], perfB: [170, 260, 130, 150],
+      ne: [40, 424, 260, 124], gpu: [332, 70, 400, 300], media: [332, 384, 130, 164], io: [470, 384, 110, 164], slc: [588, 384, 144, 164],
+      memTop: [40, 14, 692, 30], memBot: [40, 576, 692, 30] };
+  }
+  const gh = c.gpuN === 40 ? 380 : 330, my = 70 + gh + 14;
+  return { spine: 336, busX: 336, dieA: [24, 52, 306, 514], dieB: [342, 52, 406, 514],
+    super: [40, 70, 274, 156], eff: [40, 240, 130, 140], perfA: [40, 240, 130, 140], perfB: [184, 240, 130, 140],
+    slc: [40, 394, 274, 48], ne: [40, 456, 130, 92], io: [184, 456, 130, 92], gpu: [358, 70, 374, gh], media: [358, my, 374, 548 - my],
+    memTop: [358, 14, 374, 30], memBot: [358, 576, 374, 30] };
+}
+function grid(cells, r, n, slots, cols, styleFn, labels) {
+  const rows = Math.max(1, Math.ceil(n / cols)), ax = r[0] + 10, ay = r[1] + 24, aw = r[2] - 20, ah = r[3] - 32;
+  const w = (aw - (cols - 1) * 5) / cols, h = (ah - (rows - 1) * 5) / rows;
+  for (let i = 0; i < slots; i++) {
+    if (i >= n) { cells.push(hidden(r)); continue; }
+    cells.push({ style: CELL + rect(ax + (i % cols) * (w + 5), ay + Math.floor(i / cols) * (h + 5), w, h) + styleFn(i, h), label: labels ? labels[i] : '' });
+  }
+}
+function cluster(cells, r, n, slots, cols, col, loads, maxG, l2) {
+  if (!n) { for (let i = 0; i <= slots; i++) cells.push(hidden(r)); return; }
+  const rows = Math.ceil(n / cols), ax = r[0] + 10, ay = r[1] + 26, aw = r[2] - 20, ah = r[3] - 58;
+  const w = (aw - (cols - 1) * 5) / cols, h = (ah - (rows - 1) * 5) / rows;
+  for (let i = 0; i < slots; i++) {
+    if (i >= n) { cells.push(hidden(r)); continue; }
+    const l = loads[i];
+    cells.push({ style: CELL + rect(ax + (i % cols) * (w + 5), ay + Math.floor(i / cols) * (h + 5), w, h) + core(col, l, h) + 'font-weight:600;font-size:' + (h >= 40 ? 12 : 10) + 'px;',
+      label: (0.6 + l * (maxG - 0.6)).toFixed(2) + (w >= 54 ? ' GHz' : '') });
+  }
+  cells.push({ style: CELL + rect(ax, r[1] + r[3] - 26, aw, 18) + 'background-color:#1A1D24;background-image:' + STRIPE_V + ';border-color:' + rgba(col, 0.35) + ';font-size:10px;color:#C9CED8;', label: l2 });
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const z = (k) => new Array(k).fill(0.1);
+    this.state = { variant: 'M5', scenario: 'xcode', sel: 'eff', n: 0, L: { sup: z(6), eff: z(6), perf: z(12), gpu: 0.05, ne: 0, media: 0 } };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 400); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  tick() {
+    const s = SCEN[this.state.scenario], L = this.state.L, k = 0.4;
+    const step = (v, t, j) => clamp(v + (clamp(t + (Math.random() - 0.5) * j) - v) * k);
+    this.setState({ n: this.state.n + 1, L: {
+      sup: L.sup.map((v, i) => step(v, pick(s.sup, i), s.jit)),
+      eff: L.eff.map((v, i) => step(v, pick(s.eff, i), s.jit * 0.5)),
+      perf: L.perf.map((v, i) => step(v, pick(s.perf, i), s.jit * 0.5)),
+      gpu: step(L.gpu, s.gpu, 0.08), ne: step(L.ne, s.ne, 0.12), media: step(L.media, s.media, 0.04) } });
+  }
+  renderVals() {
+    const st = this.state, c = CHIPS[st.variant], g = geo(c), L = st.L, nT = st.n, hasE = c.effN > 0;
+    const supL = L.sup.slice(0, c.superN), bgL = hasE ? L.eff.slice(0, c.effN) : L.perf.slice(0, c.perfN);
+    const supA = avg(supL), bgA = avg(bgL), bgMax = hasE ? c.effMax : c.perfMax;
+    const util = clamp(0.04 + 0.15 * supA + 0.08 * bgA + 0.6 * L.gpu + 0.08 * L.ne + 0.05 * L.media);
+    const bwUsed = Math.round(util * c.bw);
+    const cells = [];
+    cluster(cells, g.super, c.superN, 6, c.superN === 4 ? 4 : 3, SUP, L.sup, c.superMax, 'Shared L2 · ' + c.superL2 + ' MB');
+    cluster(cells, g.eff, c.effN, 6, 3, EFF, L.eff, c.effMax, 'Shared L2 · ' + c.effL2 + ' MB');
+    cluster(cells, g.perfA, hasE ? 0 : 6, 6, 2, PERF, L.perf, c.perfMax, 'L2 · ' + c.perfL2 + ' MB');
+    cluster(cells, g.perfB, hasE ? 0 : 6, 6, 2, PERF, L.perf.slice(6), c.perfMax, 'L2 · ' + c.perfL2 + ' MB');
+    grid(cells, g.gpu, c.gpuN, 40, c.gpuN === 40 ? 8 : 5, (i) => lit(GPUC, clamp(L.gpu * (0.8 + 0.4 * wob(i, nT))), 0.04));
+    grid(cells, g.ne, c.neN, 16, g.ne[2] > 200 ? 8 : 4, (i) => lit(NEC, clamp(L.ne * (0.6 + 0.8 * wob(i + 50, nT))), 0.05));
+    grid(cells, g.slc, 8, 8, g.slc[3] > 100 ? 2 : 8, (i) => lit(NEU, clamp(util * (0.7 + 0.6 * wob(i + 90, nT))), 0.04));
+    const mLab = c.media === 2 ? ['Enc 1', 'Dec 1', 'ProRes 1', 'AV1 1', 'Enc 2', 'Dec 2', 'ProRes 2', 'AV1 2', 'Display'] : ['Encode', 'Decode', 'ProRes', 'AV1', 'Display'];
+    grid(cells, g.media, mLab.length, 9, g.media[2] < 200 ? 2 : 5, (i) => lit(NEU, mLab[i] === 'Display' ? 0.25 : (i % 4 === 1 ? L.media : L.media * 0.3), 0.06) + 'font-size:10px;', mLab);
+    const backup = st.scenario === 'backup';
+    grid(cells, g.io, 4, 4, 1, (i) => lit(NEU, i === 1 && backup ? 0.5 : 0.04, 0.06) + 'font-size:' + (g.io[3] > 100 ? 10 : 9) + 'px;', ['Thunderbolt', 'SSD', 'PCIe', 'Enclave']);
+    const LN = 'position:absolute;background:#343A45;pointer-events:none;' + TR;
+    const S = g.spine, topR = g.memTop[0] + g.memTop[2];
+    const lines = [{ style: LN + rect(g.busX, 61, topR - g.busX, 1) }, { style: LN + rect(g.busX, 557, topR - g.busX, 1) }, { style: LN + rect(S, 61, 1, 496) }];
+    [120, 200, 280, 360, 440, 520].forEach((y) => lines.push({ style: LN + 'background:#4A5160;' + rect(330, y, 12, 2) + 'opacity:' + (c.dies === 2 ? 1 : 0) + ';' }));
+    const per = c.chan / 2, cw = (g.memTop[2] - 166 - (per - 1) * 4) / per, topCx = [], botCx = [];
+    [g.memTop, g.memBot].forEach((band, bi) => {
+      for (let j = 0; j < 4; j++) {
+        if (j >= per) { cells.push(hidden([band[0] + band[2], band[1], 0, band[3]])); lines.push({ style: LN + rect(topR, bi ? 557 : 44, 1, 0) + 'opacity:0;' }); continue; }
+        const x = band[0] + 158 + j * (cw + 4), cx = Math.round(x + cw / 2);
+        (bi ? botCx : topCx).push(cx);
+        cells.push({ style: CELL + rect(x, band[1] + 5, cw, 20) + lit(MEMC, clamp(util * (0.7 + 0.6 * wob(j + bi * 8 + 200, nT))), 0.06) + 'font-size:9px;', label: 'MC ' + (j + 1 + bi * per) });
+        lines.push({ style: LN + rect(cx, bi ? 557 : 44, 1, bi ? 19 : 17) });
+      }
+    });
+    const routes = [
+      { a: 'tTop', l: supA, col: SUP, ty: mid(g.super), tx: S - 14, ch: topCx },
+      { a: 'tTop', l: L.gpu, col: GPUC, ty: mid(g.gpu), tx: S + 14, ch: topCx },
+      { a: 'tBot', l: bgA, col: hasE ? EFF : PERF, ty: mid(hasE ? g.eff : g.perfB), tx: S - 14, ch: botCx },
+      { a: 'tBot', l: Math.max(L.ne, L.media), col: NEC, ty: mid(g.ne), tx: S - 14, ch: botCx }];
+    const dots = [];
+    routes.forEach((r, ri) => {
+      const n = Math.round(r.l * 5);
+      for (let i = 0; i < n; i++) {
+        dots.push({ style: 'position:absolute;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;pointer-events:none;background:' + r.col +
+          ';box-shadow:0 0 6px ' + r.col + ';--s:' + S + 'px;--a:' + r.ch[(i * 2 + ri) % r.ch.length] + 'px;--b:' + r.ty + 'px;--c:' + r.tx + 'px;animation:' + r.a + ' 1.8s linear ' + (-(i * 1.8 / n)).toFixed(2) + 's infinite;' });
+      }
+    });
+    const dieStyle = (r) => ({ style: 'position:absolute;box-sizing:border-box;border:1px solid #3A404B;background:#0E1014;' + rect(r[0], r[1], r[2], r[3]) + 'opacity:' + (r[2] ? 1 : 0) + ';' + TR });
+    const sel = st.sel === 'eff' && !hasE ? 'perf' : (st.sel === 'perf' && hasE ? 'eff' : st.sel);
+    const BLK = { super: ['Super cores · ' + c.superN, SUP, true], eff: ['Efficiency cores · ' + c.effN, EFF, hasE], perfA: ['Performance · 6', PERF, !hasE], perfB: ['Performance · 6', PERF, !hasE],
+      gpu: ['GPU · ' + c.gpuN + ' cores', GPUC, true], ne: ['Neural Engine · ' + c.neN, NEC, true], slc: ['System level cache', NEU, true], media: ['Media and display', NEU, true],
+      io: ['Thunderbolt and IO', NEU, true], memTop: ['Unified memory', MEMC, true], memBot: ['Unified memory', MEMC, true] };
+    const blocks = Object.keys(BLK).map((k) => {
+      const id = k.indexOf('mem') === 0 ? 'mem' : (k.indexOf('perf') === 0 ? 'perf' : k), on = sel === id, col = BLK[k][1], r = g[k], show = BLK[k][2];
+      return { label: BLK[k][0], onClick: () => this.setState({ sel: id }),
+        style: 'position:absolute;box-sizing:border-box;' + rect(r[0], r[1], r[2], r[3]) + 'display:flex;align-items:flex-start;justify-content:flex-start;padding:6px 10px;text-align:left;font-size:11px;font-weight:600;border-radius:4px;white-space:nowrap;overflow:hidden;' +
+          'background:#171A20;border:1px solid ' + (on ? col : '#2A2F38') + ';box-shadow:' + (on ? '0 0 0 1px ' + col : 'none') + ';color:' + (on ? '#ECEEF2' : '#8C93A1') + ';' +
+          (show ? 'opacity:1;visibility:visible;' : 'opacity:0;visibility:hidden;pointer-events:none;') + TR };
+    });
+    const seg = (on) => 'height:30px;padding:0 12px;border-radius:6px;font-size:12px;border:1px solid ' + (on ? '#8C93A1' : '#2A2F38') + ';background:' + (on ? '#1F232B' : 'transparent') + ';color:' + (on ? '#ECEEF2' : '#8C93A1') + ';';
+    const gh = (l, m) => (0.6 + l * (m - 0.6)).toFixed(2);
+    const v = { supA: supA, bgA: bgA, gpu: L.gpu, ne: L.ne, media: L.media, bwUsed: bwUsed, bw: c.bw, backup: backup,
+      supPeak: gh(Math.max.apply(null, supL), c.superMax), bgPeak: gh(Math.max.apply(null, bgL), bgMax) };
+    const inf = INFO[sel], sw = (col) => 'display:inline-block;width:10px;height:10px;border-radius:2px;background:' + col + ';flex:none;';
+    const bar = (l, col) => 'height:4px;width:' + Math.round(l * 100) + '%;background:' + col + ';transition:width .35s;';
+    return {
+      scenarios: Object.keys(SCEN).map((k) => ({ label: SCEN[k].label, pressed: String(st.scenario === k), style: seg(st.scenario === k), onClick: () => this.setState({ scenario: k }) })),
+      variants: Object.keys(CHIPS).map((k) => ({ label: k, pressed: String(st.variant === k), style: seg(st.variant === k), onClick: () => this.setState({ variant: k }) })),
+      dies: [dieStyle(g.dieA), dieStyle(g.dieB)], blocks: blocks, cells: cells, lines: lines, dots: dots, chipLabel: st.variant,
+      meterStyle: 'position:absolute;left:769px;width:6px;background:' + MEMC + ';top:' + (73 + 474 * (1 - util)).toFixed(1) + 'px;height:' + (474 * util).toFixed(1) + 'px;transition:top .35s,height .35s;',
+      bwUsed: bwUsed + ' GB/s', bwOf: 'of ' + c.bw,
+      scenarioName: SCEN[st.scenario].label, scenarioNote: hasE ? SCEN[st.scenario].noteE : SCEN[st.scenario].noteP,
+      dieNote: c.dies === 2 ? 'Two dies: CPU die on the left, GPU die on the right, joined by a die-to-die link.' : 'One die. Stylized, not to scale.',
+      legend: [['Super cores', SUP], ['Efficiency (M5)', EFF], ['Performance (Pro, Max)', PERF], ['GPU', GPUC], ['Neural Engine', NEC], ['Unified memory', MEMC], ['Cache, media, IO', NEU]].map((x) => ({ label: x[0], sw: sw(x[1]) })),
+      sel: { name: inf.name, sw: sw(inf.col), count: inf.count(c), reading: inf.read(v), text: inf.text },
+      heads: [['Super load', supA, SUP], [hasE ? 'Efficiency load' : 'Performance load', bgA, hasE ? EFF : PERF], ['GPU', L.gpu, GPUC]].map((x) => ({ label: x[0], value: Math.round(x[1] * 100) + '%', bar: bar(x[1], x[2]) })),
+      bwLine: bwUsed + ' of ' + c.bw + ' GB/s', bwBar: bar(util, MEMC)
+    };
+  }
+}
+</script>
+</body>
+</html>

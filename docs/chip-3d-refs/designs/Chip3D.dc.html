@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chip view exploded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0E1014}
+sc-for,sc-if{display:contents}
+.f{position:absolute;box-sizing:border-box;transform-style:preserve-3d;pointer-events:none}
+.tl{position:absolute;box-sizing:border-box;margin:0;padding:0;border-radius:2px;font:inherit;font-size:9px;color:#C3C8D2;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;cursor:pointer;appearance:none}
+.tl:focus-visible{outline:2px solid #ECEEF2}
+.card{background:#171A20;border:1px solid #2A2F38;border-radius:12px;padding:16px}
+.h{font-size:11px;color:#8C93A1;letter-spacing:.04em;margin-bottom:10px}
+.btn{flex:1;height:30px;border:1px solid #2A2F38;border-radius:8px;background:#1F232B;color:#ECEEF2;font:inherit;font-size:12px;cursor:pointer}
+.btn:focus-visible,.seg:focus-visible{outline:2px solid #3D7BFF;outline-offset:1px}
+.row{display:flex;align-items:center;gap:10px;font-size:12px;height:24px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+</style>
+</helmet>
+<div style="width:1240px;height:900px;background:#0E1014;color:#ECEEF2;font-family:-apple-system,'SF Pro Text',Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+  <div style="position:absolute;left:28px;top:26px;width:872px;height:36px;display:flex;align-items:baseline;gap:14px">
+    <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Chip view: exploded</div>
+    <div style="font-size:13px;color:#8C93A1">{{subtitle}}</div>
+  </div>
+
+  <div style="{{stageStyle}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerLeave="{{up}}">
+    <div style="{{sceneStyle}}">
+      <sc-for list="{{faces}}" as="f" hint-placeholder-count="20"><div class="f" style="{{f.style}}">{{f.text}}</div></sc-for>
+      <sc-for list="{{tiles}}" as="b" hint-placeholder-count="30"><button type="button" class="tl" aria-label="{{b.aria}}" style="{{b.style}}" onMouseEnter="{{b.enter}}" onMouseLeave="{{b.leave}}" onClick="{{b.pick}}">{{b.label}}</button></sc-for>
+      <sc-for list="{{glows}}" as="g" hint-placeholder-count="20"><div class="f" style="{{g.style}}"></div></sc-for>
+    </div>
+    <div style="position:absolute;left:18px;top:16px;font-size:12px;color:#8C93A1;pointer-events:none">Simulated load, fixed seed</div>
+    <div style="position:absolute;left:18px;bottom:16px;font-size:12px;color:#8C93A1;pointer-events:none">Drag to rotate. Hover or click a block for details.</div>
+    <div style="position:absolute;right:18px;bottom:16px;font-size:12px;color:#8C93A1;pointer-events:none">Stylized floorplan, not to scale</div>
+  </div>
+
+  <div style="position:absolute;left:916px;top:72px;width:296px;height:802px;display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <div class="h">Chip</div>
+      <div style="display:flex;gap:3px;background:#1F232B;border-radius:9px;padding:3px">
+        <sc-for list="{{variants}}" as="v" hint-placeholder-count="4"><button type="button" class="seg" aria-pressed="{{v.pressed}}" style="{{v.style}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for>
+      </div>
+      <div style="font-size:11px;color:#8C93A1;margin-top:10px">Floorplans are stylized; Apple hasn't published Pro and Max die layouts.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <label for="explode" class="h">Explode layers</label>
+        <span style="font-size:12px;color:#8C93A1">{{explodePct}}</span>
+      </div>
+      <input id="explode" type="range" min="0" max="100" step="1" value="{{explodeVal}}" onInput="{{onExplode}}" style="width:100%;margin:0 0 12px;accent-color:#ECEEF2">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" onClick="{{toggleExplode}}">{{explodeBtn}}</button>
+        <button type="button" class="btn" aria-pressed="{{autoPressed}}" onClick="{{toggleAuto}}">{{autoBtn}}</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h">Live load</div>
+      <sc-for list="{{legend}}" as="l" hint-placeholder-count="7"><div class="row"><span class="sw" style="{{l.sw}}"></span><span style="flex:1">{{l.name}}</span><span style="color:#8C93A1;font-variant-numeric:tabular-nums">{{l.val}}</span></div></sc-for>
+    </div>
+
+    <div class="card" style="flex:1">
+      <div class="h">Selected block</div>
+      <sc-if value="{{hasInfo}}" hint-placeholder-val="{{true}}">
+        <div style="font-size:16px;font-weight:600">{{infoName}}</div>
+        <div style="font-size:12px;color:#8C93A1;margin-top:3px">{{infoCount}}</div>
+        <div style="font-size:13px;line-height:1.45;margin-top:12px">{{infoText}}</div>
+        <div style="font-size:12px;color:#8C93A1;background:#1F232B;border-radius:8px;padding:8px 10px;margin-top:12px">{{infoDetail}}</div>
+        <sc-if value="{{hasLoad}}" hint-placeholder-val="{{true}}">
+          <div style="font-size:12px;color:#8C93A1;margin-top:10px">Live load {{infoLoad}}</div>
+          <div style="height:4px;background:#1F232B;border-radius:2px;margin-top:6px;overflow:hidden"><div style="{{infoBar}}"></div></div>
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{noInfo}}" hint-placeholder-val="{{false}}">
+        <div style="font-size:13px;color:#8C93A1;line-height:1.45">Hover or click a block on the die to see what it does.</div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+// Chip data. M5 is measured on this Mac. Pro, Max and Ultra come from Apple's published specs.
+// Floorplans are stylized: Apple hasn't published Pro and Max die layouts.
+const CHIPS = {
+  m5:    { name: 'M5', date: 'Oct 2025', dies: 1, pairs: 0, S: 4, E: 6, Pc: 0, gpu: 10, gpuBin: 8, gpuCols: 5, ne: 16, media: 1, memIf: 2, pkgs: 2, W: 360, sClk: 4.6, eClk: 3.05, scale: 1.15,
+           sDet: '1 cluster, 16 MB L2, up to about 4.6 GHz', eDet: '1 cluster, 6 MB L2, up to 3.05 GHz', mem: 'Up to 32 GB at 153 GB/s (32 GB on this Mac)' },
+  pro:   { name: 'M5 Pro', date: 'Mar 2026', dies: 2, pairs: 1, S: 6, E: 0, Pc: 12, gpu: 20, gpuPer: 20, gpuBin: 16, gpuCols: 5, ne: 16, media: 1, memIf: 3, pkgs: 2, sClk: null, scale: 0.85,
+           sDet: '1 cluster, 16 MB L2', pDet: '2 clusters of 6, 8 MB L2 each', mem: 'Up to 64 GB at 307 GB/s' },
+  max:   { name: 'M5 Max', date: 'Mar 2026', dies: 2, pairs: 1, S: 6, E: 0, Pc: 12, gpu: 40, gpuPer: 40, gpuBin: 32, gpuCols: 5, ne: 16, media: 2, memIf: 4, pkgs: 4, sClk: null, scale: 0.82,
+           sDet: '1 cluster, 16 MB L2', pDet: '2 clusters of 6, 8 MB L2 each', mem: 'Up to 128 GB at 614 GB/s' },
+  ultra: { name: 'M5 Ultra', date: 'Aug 2026', dies: 4, pairs: 2, S: 12, E: 0, Pc: 24, gpu: 80, gpuPer: 40, gpuBin: null, gpuCols: 5, ne: 32, media: 2, memIf: 4, pkgs: 8, sClk: null, scale: 0.6,
+           sDet: '2 clusters (one per CPU die), 16 MB L2 each', pDet: '4 clusters of 6, 8 MB L2 each', mem: 'Up to 512 GB at 1.2 TB/s' }
+};
+const KIND = {
+  sup:  { fill: '#3A2414', hi: '#5A3518', line: 'rgba(255,122,26,.55)' },
+  eff:  { fill: '#16213A', hi: '#1F3260', line: 'rgba(61,123,255,.6)' },
+  perf: { fill: '#352B14', hi: '#4E3F1C', line: 'rgba(242,193,78,.55)' },
+  sl2:  { fill: '#2B2019', hi: '#433022', line: 'rgba(255,122,26,.3)' },
+  el2:  { fill: '#1A2030', hi: '#26314A', line: 'rgba(61,123,255,.3)' },
+  pl2:  { fill: '#29251A', hi: '#3D3624', line: 'rgba(242,193,78,.3)' },
+  gpu:  { fill: '#252931', hi: '#353B46', line: 'rgba(236,238,242,.2)' },
+  ne:   { fill: '#251E33', hi: '#352A4C', line: 'rgba(155,93,229,.5)' },
+  slc:  { fill: '#20242C', hi: '#2F3540', line: '#3A404B' },
+  mem:  { fill: '#14302B', hi: '#1C463F', line: 'rgba(18,165,148,.55)' },
+  pkg:  { fill: '#1D2128', hi: '#2A303A', line: 'rgba(18,165,148,.45)' },
+  media:{ fill: '#2C2519', hi: '#3F3422', line: 'rgba(176,136,79,.55)' },
+  io:   { fill: '#1F232B', hi: '#2D323C', line: '#3A404B' },
+  tb:   { fill: '#1F232B', hi: '#2D323C', line: '#3A404B' },
+  disp: { fill: '#1F232B', hi: '#2D323C', line: '#3A404B' },
+  fab:  { fill: '#2A2F38', hi: '#3A404B', line: '#8C93A1' },
+  ufx:  { fill: '#2A2F38', hi: '#3A404B', line: '#8C93A1' }
+};
+const INFO = {
+  sup:  c => ['Super cores', c.S + ' cores', 'Run the heaviest foreground work, like builds, exports and the app you are waiting on.', c.sDet],
+  eff:  c => ['Efficiency cores', c.E + ' cores', 'Handle background and light work at low power, so the Super cores can stay idle.', c.eDet],
+  perf: c => ['Performance cores', c.Pc + ' cores', 'A third core type that carries sustained multithreaded work alongside the Super cores. Pro, Max and Ultra have no efficiency cores.', c.pDet],
+  sl2:  c => ['Super cluster L2 cache', '16 MB per cluster', 'Fast memory the Super cores check before going out to the system level cache.', c.sDet],
+  el2:  c => ['Efficiency cluster L2 cache', '6 MB', 'Fast memory shared by the efficiency cores.', c.eDet],
+  pl2:  c => ['Performance cluster L2 cache', '8 MB per cluster', 'Fast memory shared by the six cores in each Performance cluster.', c.pDet],
+  gpu:  c => ['GPU cores', c.gpu + ' cores', 'Draw the interface, run games and Metal compute. Each core has its own Neural Accelerator for machine learning.', c.gpu + '-core GPU' + (c.gpuBin ? ', also sold as ' + c.gpuBin + '-core' : '')],
+  ne:   c => ['Neural Engine', c.ne + ' cores', 'Runs on-device machine learning, like dictation and photo analysis, at low power.', c.ne + '-core Neural Engine'],
+  slc:  c => ['System level cache', c.dies > 1 ? 'On the CPU die (likely)' : '1 shared cache', 'A last-level cache shared by the CPU, GPU and Neural Engine to save trips to memory.', 'Size not published'],
+  mem:  c => ['Memory interfaces', c.dies > 1 ? 'Ring the GPU die edge' : 'Stylized count', 'Connect the chip to unified memory, which every block reads without copying.', c.mem],
+  pkg:  c => ['Unified memory', c.pkgs + ' packages, stylized', 'One pool of memory shared by the CPU, GPU and Neural Engine.', c.mem],
+  media:c => ['Media engines', (c.media * Math.max(1, c.pairs)) + (c.media * Math.max(1, c.pairs) > 1 ? ' engines' : ' engine'), 'Encode and decode video like H.264, HEVC and ProRes in dedicated hardware.', c.dies > 1 ? 'On the GPU die' : 'Position is stylized'],
+  io:   c => ['Display and I/O', '1 block', 'Drives displays and connects Thunderbolt, USB and storage controllers.', 'Position is stylized'],
+  tb:   c => ['Thunderbolt and SSD controller', 'On the CPU die', 'Runs the Thunderbolt ports and the internal SSD.', 'Position is stylized'],
+  disp: c => ['Display engines', 'On the GPU die', 'Drive the built-in and external displays.', 'Position is stylized'],
+  fab:  c => ['Die-to-die link', 'Fusion Architecture', 'Connects the CPU die and GPU die so they work as one chip.', c.dies + ' dies in this chip'],
+  ufx:  c => ['UltraFusion', 'Joins two M5 Max', 'Links two M5 Max packages so macOS sees a single chip.', '4 dies total']
+};
+const RGB = { sup: '255,122,26', eff: '61,123,255', perf: '242,193,78', gpu: '236,238,242', ne: '155,93,229' };
+
+function rnd(seed) {
+  return function () {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Single-die M5.
+function mono(c, add) {
+  const Pd = 12, G = 5, mw = 16, cpuH = 84, slcH = 22, rowH = 40, botH = 50;
+  const rows = Math.ceil(c.gpu / c.gpuCols);
+  const W = c.W, H = 2 * Pd + cpuH + G + slcH + G + rows * rowH + (rows - 1) * G + G + botH;
+  const mh = (H - 2 * Pd - (c.memIf - 1) * G) / c.memIf;
+  for (let i = 0; i < c.memIf; i++) {
+    const y = Pd + i * (mh + G);
+    add('mem', Pd, y, mw, mh); add('mem', W - Pd - mw, y, mw, mh);
+  }
+  const x0 = Pd + mw + G, iw = W - 2 * x0;
+  const sc = Math.ceil(c.S / 2), ec = Math.ceil(c.E / 2);
+  const sW = (iw - G) * (1.5 * sc) / (1.5 * sc + ec), eW = iw - G - sW, ch = (cpuH - G) / 2;
+  const cluster = (k, l2k, n, cols, x, w, l2w) => {
+    const cw = (w - l2w - G * cols) / cols;
+    for (let i = 0; i < n; i++) add(k, x + Math.floor(i / 2) * (cw + G), Pd + (i % 2) * (ch + G), cw, ch);
+    add(l2k, x + w - l2w, Pd, l2w, cpuH, 'L2');
+  };
+  cluster('sup', 'sl2', c.S, sc, x0, sW, 34);
+  cluster('eff', 'el2', c.E, ec, x0 + sW + G, eW, 24);
+  let y = Pd + cpuH + G;
+  add('slc', x0, y, iw, slcH, 'System level cache');
+  y += slcH + G;
+  const gw = (iw - (c.gpuCols - 1) * G) / c.gpuCols;
+  for (let i = 0; i < c.gpu; i++) add('gpu', x0 + (i % c.gpuCols) * (gw + G), y + Math.floor(i / c.gpuCols) * (rowH + G), gw, rowH);
+  y += rows * rowH + (rows - 1) * G + G;
+  const neW = iw * 0.36, mdW = iw * 0.17;
+  add('ne', x0, y, neW, botH, 'Neural Engine');
+  let x = x0 + neW + G;
+  for (let i = 0; i < c.media; i++) { add('media', x, y, mdW, botH, 'Media'); x += mdW + G; }
+  add('io', x, y, x0 + iw - x, botH, 'Display and I/O');
+  return { w: W, h: H };
+}
+
+// CPU die of Pro / Max / Ultra: 6 Super + 2 x 6 Performance, NE, SLC, Thunderbolt + SSD.
+function cpuDie(ox, oy, add) {
+  const Pd = 12, G = 5, W = 260, iw = W - 2 * Pd;
+  const A = (k, x, y, w, h, l) => add(k, ox + x, oy + y, w, h, l);
+  const cl = (k, l2k, y, h, l2w) => {
+    const cols = 3, cw = (iw - l2w - G * cols) / cols, ch = (h - G) / 2;
+    for (let i = 0; i < 6; i++) A(k, Pd + Math.floor(i / 2) * (cw + G), y + (i % 2) * (ch + G), cw, ch);
+    A(l2k, Pd + iw - l2w, y, l2w, h, 'L2');
+  };
+  let y = Pd;
+  cl('sup', 'sl2', y, 84, 34); y += 89;
+  cl('perf', 'pl2', y, 70, 28); y += 75;
+  cl('perf', 'pl2', y, 70, 28); y += 75;
+  A('slc', Pd, y, iw, 22, 'System level cache'); y += 27;
+  A('ne', Pd, y, iw * 0.55, 50, 'Neural Engine');
+  A('tb', Pd + iw * 0.55 + G, y, iw * 0.45 - G, 50, 'Thunderbolt, SSD');
+  return { w: W, h: 340 };
+}
+
+// GPU die: GPU grid, memory interfaces on the edges, media + display engines.
+function gpuDie(c, ox, oy, H0, add) {
+  const Pd = 12, G = 5, mw = 16, botH = 50, W = 340, cols = c.gpuCols, rows = Math.ceil(c.gpuPer / cols);
+  const H = Math.max(H0, 2 * Pd + rows * 40 + (rows - 1) * G + G + botH);
+  const rowH = (H - 2 * Pd - G - botH - (rows - 1) * G) / rows;
+  const A = (k, x, y, w, h, l) => add(k, ox + x, oy + y, w, h, l);
+  const mh = (H - 2 * Pd - (c.memIf - 1) * G) / c.memIf;
+  for (let i = 0; i < c.memIf; i++) {
+    const y = Pd + i * (mh + G);
+    A('mem', Pd, y, mw, mh); A('mem', W - Pd - mw, y, mw, mh);
+  }
+  const x0 = Pd + mw + G, iw = W - 2 * x0, gw = (iw - (cols - 1) * G) / cols;
+  for (let i = 0; i < c.gpuPer; i++) A('gpu', x0 + (i % cols) * (gw + G), Pd + Math.floor(i / cols) * (rowH + G), gw, rowH);
+  const y = H - Pd - botH, mdW = iw * 0.24;
+  let x = x0;
+  for (let i = 0; i < c.media; i++) { A('media', x, y, mdW, botH, 'Media'); x += mdW + G; }
+  A('disp', x, y, x0 + iw - x, botH, 'Display');
+  return { w: W, h: H };
+}
+
+function layout(c) {
+  const T = [], dies = [];
+  const add = (k, x, y, w, h, label, z) => T.push({ k, x, y, w, h, label: label || '', z: z || 0 });
+  let BW, BH;
+  if (c.dies === 1) {
+    const d = mono(c, add);
+    dies.push({ x: 0, y: 0, w: d.w, h: d.h, name: 'Die' });
+    BW = d.w; BH = d.h;
+  } else {
+    const pair = (oy) => {
+      const g = gpuDie(c, 274, oy, 340, add), cy = oy + (g.h - 340) / 2;
+      cpuDie(0, cy, add);
+      dies.push({ x: 0, y: cy, w: 260, h: 340, name: 'CPU die' }, { x: 274, y: oy, w: g.w, h: g.h, name: 'GPU die' });
+      add('fab', 260, cy + 130, 14, 80, '', -1);
+      return g.h;
+    };
+    const h = pair(0);
+    BW = 614; BH = h;
+    if (c.pairs === 2) { pair(h + 28); add('ufx', 187, h, 240, 28, 'UltraFusion', -1); BH = 2 * h + 28; }
+  }
+  return { BW, BH, T, dies };
+}
+
+function load(b, t) {
+  let x;
+  if (b.k === 'sup') x = 0.1 + 0.8 * Math.pow(Math.max(0, Math.sin(t * 0.45 * b.f + b.p)), 2) + 0.08 * Math.sin(t * 2.3 + b.p * 3);
+  else if (b.k === 'eff') x = 0.38 + 0.22 * Math.sin(t * 0.7 * b.f + b.p) + 0.1 * Math.sin(t * 2.9 + b.p);
+  else if (b.k === 'perf') x = 0.45 + 0.28 * Math.sin(t * 0.55 * b.f + b.p) + 0.1 * Math.sin(t * 2.1 + b.p * 2);
+  else if (b.k === 'gpu') x = 0.45 + 0.35 * Math.sin(t * 0.3 + b.p * 0.15) + 0.12 * Math.sin(t * 1.6 * b.f + b.p);
+  else x = 0.2 + 0.4 * Math.max(0, Math.sin(t * 0.25 + 1 + b.p * 0.1));
+  return Math.max(0, Math.min(1, x));
+}
+
+const n1 = v => v.toFixed(1);
+const pct = v => Math.round(v * 100) + '%';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { v: 'm5', t: 0, yaw: -32, tilt: 58, e: 0.75, eT: 0.75, auto: true, hov: null, sel: null, idleAt: 0 };
+    this.cache = {};
+    this.drag = null;
+    this.moved = 0;
+  }
+  componentDidMount() {
+    let last = 0;
+    const loop = (ts) => {
+      this.raf = requestAnimationFrame(loop);
+      if (ts - last < 33) return;
+      const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
+      last = ts;
+      const s = this.state, n = { t: s.t + dt };
+      if (s.auto && !this.drag && ts > s.idleAt) n.yaw = s.yaw + dt * 5;
+      if (Math.abs(s.eT - s.e) > 0.002) n.e = s.e + (s.eT - s.e) * Math.min(1, dt * 5);
+      this.setState(n);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  layout(v) {
+    if (this.cache[v]) return this.cache[v];
+    const fp = layout(CHIPS[v]), r = rnd(7);
+    fp.T.forEach(b => { b.p = r() * 6.283; b.f = 0.6 + r() * 0.9; });
+    this.cache[v] = fp;
+    return fp;
+  }
+  renderVals() {
+    const s = this.state, c = CHIPS[s.v], L = this.layout(s.v), W = L.BW, H = L.BH, e = s.e;
+    const dx = -W / 2, dy = -H / 2, Ws = W + 200, Hs = H + 70, sx = -Ws / 2, sy = -Hs / 2;
+    const zD = 9 + e * 120, zA = zD + 3 + e * 110;
+    const yr = s.yaw * Math.PI / 180, cs = Math.cos(yr), sn = Math.sin(yr);
+    const shade = (nx, ny, base) => {
+      const lx = nx * cs - ny * sn, ly = nx * sn + ny * cs;
+      return 'hsl(220 10% ' + n1(base + (lx * -0.55 + ly * 0.83) * 7) + '%)';
+    };
+    const F = [];
+    const box = (x, y, w, h) => 'left:' + n1(x) + 'px;top:' + n1(y) + 'px;width:' + n1(w) + 'px;height:' + n1(h) + 'px;';
+    const slab = (x, y, w, h, z, t, top, base, extra) => {
+      const tz = 'transform:translateZ(' + n1(z) + 'px)';
+      F.push({ style: box(x, y, w, h) + tz + ';background:' + top + ';' + extra, text: '' });
+      F.push({ style: box(x, y + h, w, t) + 'transform-origin:0 0;' + tz + ' rotateX(-90deg);background:' + shade(0, 1, base), text: '' });
+      F.push({ style: box(x, y - t, w, t) + 'transform-origin:0 100%;' + tz + ' rotateX(90deg);background:' + shade(0, -1, base), text: '' });
+      F.push({ style: box(x + w, y, t, h) + 'transform-origin:0 0;' + tz + ' rotateY(90deg);background:' + shade(1, 0, base), text: '' });
+      F.push({ style: box(x - t, y, t, h) + 'transform-origin:100% 0;' + tz + ' rotateY(-90deg);background:' + shade(-1, 0, base), text: '' });
+    };
+    const tag = (x, y, z, text, size) => F.push({ style: 'left:' + n1(x) + 'px;top:' + n1(y) + 'px;transform:translateZ(' + n1(z) + 'px);font-size:' + size + 'px;color:#8C93A1;white-space:nowrap', text });
+
+    slab(sx, sy, Ws, Hs, 0, 14, '#15181D', 13, 'border:1px solid #2A2F38;border-radius:3px');
+    tag(sx + 14, sy + 10, 0.5, 'Package', 11);
+    tag(sx + Ws - 90, sy + Hs - 26, 0.5, c.name, 14);
+    const pk = [], np = c.pkgs / 2, ph = (H * 0.86 - (np - 1) * 10) / np;
+    for (let side = 0; side < 2; side++) for (let i = 0; i < np; i++) {
+      const x = side ? W / 2 + 28 : -W / 2 - 90, y = -H * 0.43 + i * (ph + 10);
+      slab(x, y, 62, ph, 8, 8, '#1D2128', 17, 'border-radius:2px');
+      pk.push({ k: 'pkg', x: x - dx, y: y - dy, w: 62, h: ph, label: 'Memory', z: 8.6 });
+    }
+    L.dies.forEach(d => {
+      F.push({ style: box(dx + d.x, dy + d.y, d.w, d.h) + 'transform:translateZ(0.3px);background:rgba(0,0,0,' + (0.6 - 0.3 * e).toFixed(2) + ');filter:blur(' + n1(3 + e * 14) + 'px)', text: '' });
+      slab(dx + d.x, dy + d.y, d.w, d.h, zD, 8, '#1A1D23', 18, 'border:1px solid #3A404B;border-radius:2px');
+      tag(dx + d.x, dy + d.y - 20, zD, d.name, 11);
+    });
+    F.push({ style: box(dx, dy, W, H) + 'transform:translateZ(' + n1(zA) + 'px);background:rgba(236,238,242,.035);border:1px solid rgba(236,238,242,.22);border-radius:2px', text: '' });
+    tag(dx + W - 80, dy - 20, zA, 'Activity layer', 11);
+
+    const act = s.hov || s.sel;
+    const tiles = L.T.concat(pk).map(b => {
+      const K = KIND[b.k], on = act === b.k, z = b.z === -1 ? zD - 4 : (b.z || zD + 0.6);
+      return {
+        label: b.w >= 20 && b.h >= 18 ? b.label : '',
+        aria: INFO[b.k](c)[0],
+        style: box(dx + b.x, dy + b.y, b.w, b.h) + 'transform:translateZ(' + n1(z) + 'px);background:' + (on ? K.hi : K.fill) + ';border:1px solid ' + (on ? '#ECEEF2' : K.line),
+        enter: () => this.setState({ hov: b.k }),
+        leave: () => this.setState({ hov: null }),
+        pick: () => { if (this.moved > 4) return; this.setState({ sel: b.k }); }
+      };
+    });
+
+    const sum = {}, cnt = {};
+    const glows = [];
+    L.T.forEach(b => {
+      if (!RGB[b.k]) return;
+      const l = load(b, s.t), rgb = RGB[b.k], a = b.k === 'gpu' ? 0.12 + 0.5 * l : 0.12 + 0.8 * l;
+      sum[b.k] = (sum[b.k] || 0) + l; cnt[b.k] = (cnt[b.k] || 0) + 1;
+      glows.push({ style: box(dx + b.x, dy + b.y, b.w, b.h) + 'border-radius:2px;transform:translateZ(' + n1(zA + 0.5) + 'px);background:rgba(' + rgb + ',' + (a * 0.55).toFixed(2) + ');box-shadow:0 0 ' + Math.round(4 + 18 * l) + 'px rgba(' + rgb + ',' + (a * 0.8).toFixed(2) + '),inset 0 0 0 1px rgba(' + rgb + ',' + a.toFixed(2) + ')' });
+    });
+    const avg = k => cnt[k] ? sum[k] / cnt[k] : 0;
+    const aS = avg('sup'), aE = avg('eff'), aP = avg('perf'), aG = avg('gpu'), aN = avg('ne');
+    const clk = (base, a) => base ? ' at ' + (base * (0.35 + 0.65 * a)).toFixed(2) + ' GHz' : '';
+    const legend = [
+      { name: 'Super cores', sw: 'background:#FF7A1A', val: pct(aS) + clk(c.sClk, aS) },
+      c.E ? { name: 'Efficiency cores', sw: 'background:#3D7BFF', val: pct(aE) + clk(c.eClk, aE) }
+          : { name: 'Performance cores', sw: 'background:#F2C14E', val: pct(aP) },
+      { name: 'GPU cores', sw: 'background:#ECEEF2', val: pct(aG) },
+      { name: 'Neural Engine', sw: 'background:#9B5DE5', val: pct(aN) },
+      { name: 'Caches', sw: 'background:#3A404B', val: '' },
+      { name: 'Memory', sw: 'background:#12A594', val: '' },
+      { name: 'Media engines', sw: 'background:#B0884F', val: '' }
+    ];
+
+    const k = s.hov || s.sel, info = k ? INFO[k](c) : null;
+    const kl = { sup: aS, eff: aE, perf: aP, gpu: aG, ne: aN }[k];
+    const BAR = { sup: '#FF7A1A', eff: '#3D7BFF', perf: '#F2C14E', ne: '#9B5DE5' };
+    const on = this.state;
+    return {
+      subtitle: c.date + '. ' + c.S + ' Super + ' + (c.E ? c.E + ' efficiency' : c.Pc + ' Performance') + ' cores, ' + c.gpu + '-core GPU, ' + c.dies + (c.dies > 1 ? ' dies' : ' die'),
+      stageStyle: 'position:absolute;left:28px;top:72px;width:872px;height:800px;box-sizing:border-box;background:#171A20;border:1px solid #2A2F38;border-radius:14px;overflow:hidden;perspective:1700px;perspective-origin:50% 30%;touch-action:none;user-select:none;cursor:' + (this.drag ? 'grabbing' : 'grab'),
+      sceneStyle: 'position:absolute;left:50%;top:55%;width:0;height:0;transform-style:preserve-3d;transform:scale(' + c.scale + ') rotateX(' + n1(s.tilt) + 'deg) rotateZ(' + n1(s.yaw) + 'deg) translateZ(' + n1(-zA / 2) + 'px)',
+      faces: F, tiles, glows, legend,
+      down: (ev) => { this.drag = { x: ev.clientX, y: ev.clientY, yaw: on.yaw, tilt: on.tilt }; this.moved = 0; },
+      move: (ev) => {
+        const d = this.drag; if (!d) return;
+        const mx = ev.clientX - d.x, my = ev.clientY - d.y;
+        this.moved = Math.max(this.moved, Math.abs(mx) + Math.abs(my));
+        this.setState({ yaw: d.yaw + mx * 0.4, tilt: Math.max(20, Math.min(78, d.tilt - my * 0.3)), idleAt: performance.now() + 1500 });
+      },
+      up: () => { if (this.drag) { this.drag = null; this.setState({ idleAt: performance.now() + 1500 }); } },
+      variants: ['m5', 'pro', 'max', 'ultra'].map(v => {
+        const sel = s.v === v;
+        return {
+          label: CHIPS[v].name, pressed: String(sel),
+          style: 'flex:1;height:30px;padding:0;border:0;border-radius:7px;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer;font-weight:' + (sel ? 600 : 500) + ';background:' + (sel ? '#2A2F38' : 'transparent') + ';color:' + (sel ? '#ECEEF2' : '#8C93A1'),
+          pick: () => this.setState({ v, sel: null, hov: null })
+        };
+      }),
+      explodeVal: Math.round(e * 100),
+      explodePct: pct(e),
+      onExplode: (ev) => { const v = Number(ev.target.value) / 100; this.setState({ e: v, eT: v }); },
+      explodeBtn: s.eT > 0.5 ? 'Collapse' : 'Explode',
+      toggleExplode: () => this.setState({ eT: s.eT > 0.5 ? 0 : 1 }),
+      autoBtn: s.auto ? 'Pause rotation' : 'Resume rotation',
+      autoPressed: String(!s.auto),
+      toggleAuto: () => this.setState({ auto: !s.auto }),
+      hasInfo: !!info, noInfo: !info,
+      infoName: info ? info[0] : '', infoCount: info ? info[1] : '', infoText: info ? info[2] : '', infoDetail: info ? info[3] : '',
+      hasLoad: kl !== undefined, infoLoad: kl !== undefined ? pct(kl) : '',
+      infoBar: 'height:4px;border-radius:2px;width:' + Math.round((kl || 0) * 100) + '%;background:' + (BAR[k] || '#ECEEF2')
+    };
+  }
+}
+</script>
+</body>
+</html>

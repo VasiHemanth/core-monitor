@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chip family</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0E1014}
+.bt{appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.bt:focus-visible{outline:2px solid #3D7BFF;outline-offset:4px;border-radius:12px}
+.fl{animation:fl 5s ease-in-out infinite}
+.blk{position:absolute;border-radius:2px}
+.sw{position:absolute;top:-20%;left:0;width:35%;height:140%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.13),rgba(255,255,255,0));animation:sw 7s ease-in-out infinite}
+.tile{height:30px;background:#1F232B;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden}
+.tile>div{width:100%;transition:height .9s ease}
+.cell{width:12px;height:12px;border-radius:2px;background:#C9CED8;transition:opacity .9s ease}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,monospace}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes sw{0%{transform:translateX(-120%)}55%,100%{transform:translateX(320%)}}
+</style>
+</helmet>
+<div style="width: 1240px; height: 900px; box-sizing: border-box; padding: 22px 28px; background: #0E1014; color: #ECEEF2; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; overflow: hidden; position: relative;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; height: 54px;">
+    <div>
+      <div style="font-size: 22px; font-weight: 650; letter-spacing: -0.2px;">Chip view: one app, every M5</div>
+      <div style="font-size: 13px; color: #8C93A1; margin-top: 6px;">The app reads the chip layout at launch and draws everything from it. Hover or click a chip to compare.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+      <div style="display: flex; gap: 14px; font-size: 12px; color: #8C93A1;">
+        <sc-for list="{{legend}}" as="l" hint-placeholder-count="5">
+          <span style="display: flex; align-items: center; gap: 6px;"><span style="{{l.sw}}"></span>{{l.label}}</span>
+        </sc-for>
+      </div>
+      <div style="font-size: 12px; color: #8C93A1; border: 1px solid #2A2F38; border-radius: 999px; padding: 3px 10px;">Floorplans are stylized; Apple hasn't published Pro and Max die layouts.</div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 8px; height: 262px; margin-top: 4px;">
+    <sc-for list="{{chips}}" as="s" hint-placeholder-count="3">
+      <button type="button" class="bt" style="{{s.colStyle}}" aria-label="{{s.aria}}" aria-pressed="{{s.pressed}}" onMouseEnter="{{s.onEnter}}" onMouseLeave="{{s.onLeave}}" onClick="{{s.onClick}}">
+        <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
+          <div class="fl" style="{{s.floatStyle}}">
+            <div style="{{s.slabStyle}}">
+              <div style="{{s.shadowStyle}}"></div>
+              <sc-for list="{{s.dies}}" as="d" hint-placeholder-count="2">
+                <div style="{{d.style}}">
+                  <div style="{{d.sideB}}"></div>
+                  <div style="{{d.sideL}}"></div>
+                  <div style="{{d.faceStyle}}">
+                    <sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="20">
+                      <div class="blk" style="{{b.style}}"></div>
+                    </sc-for>
+                    <div class="sw" style="{{d.sweepStyle}}"></div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <span style="{{s.nameStyle}}">{{s.name}}</span>
+          <sc-if value="{{s.isThis}}" hint-placeholder-val="{{true}}">
+            <span style="font-size: 11px; font-weight: 600; color: #0E1014; background: #ECEEF2; border-radius: 999px; padding: 2px 8px;">This Mac</span>
+          </sc-if>
+          <span style="font-size: 11px; color: #8C93A1; border: 1px solid #2A2F38; border-radius: 999px; padding: 1px 7px;">{{s.dieTxt}}</span>
+        </div>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: 8px; background: #171A20; border: 1px solid #2A2F38; border-radius: 12px; padding: 14px 20px; height: 196px; box-sizing: border-box;">
+    <div style="display: grid; grid-template-columns: 190px 1fr 110px 110px 110px 110px; align-items: center; height: 24px; font-size: 12px; color: #8C93A1;">
+      <span>{{activeLine}}</span>
+      <span></span>
+      <sc-for list="{{heads}}" as="h" hint-placeholder-count="4">
+        <span style="{{h.style}}">{{h.text}}</span>
+      </sc-for>
+    </div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <div style="display: grid; grid-template-columns: 190px 1fr 110px 110px 110px 110px; align-items: center; height: 30px; border-top: 1px solid #2A2F38; font-size: 13px;">
+        <span style="color: #8C93A1;">{{r.label}}</span>
+        <div style="height: 8px; background: #1F232B; border-radius: 4px; display: flex; overflow: hidden; margin-right: 24px;">
+          <sc-for list="{{r.segs}}" as="g" hint-placeholder-count="1">
+            <div style="{{g.style}}"></div>
+          </sc-for>
+        </div>
+        <sc-for list="{{r.vals}}" as="v" hint-placeholder-count="4">
+          <span style="{{v.style}}">{{v.text}}</span>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; height: 22px;">
+    <div style="font-size: 15px; font-weight: 600;">The window adapts to the detected layout</div>
+    <div style="font-size: 12px; color: #8C93A1;">Cards, tiles and GPU grid are generated from the detected layout. M5 Ultra gets 12 + 24 tiles and 80 GPU cells the same way.</div>
+  </div>
+
+  <div style="display: flex; gap: 16px; margin-top: 10px;">
+    <sc-for list="{{thumbs}}" as="s" hint-placeholder-count="3">
+      <button type="button" class="bt" style="width: 384px;" aria-label="{{s.thumbAria}}" onMouseEnter="{{s.onEnter}}" onMouseLeave="{{s.onLeave}}" onClick="{{s.onClick}}">
+        <div style="{{s.thumbStyle}}">
+          <div style="height: 24px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid #2A2F38; font-size: 11px;">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #3A404B;"></span>
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #3A404B;"></span>
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #3A404B;"></span>
+            <span style="margin-left: 8px; font-weight: 600;">Core Monitor</span>
+            <span style="margin-left: auto; color: #8C93A1;">{{s.detectedText}}</span>
+          </div>
+          <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px;">
+              <div style="{{s.card1}}">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;"><span style="color: #FF7A1A; font-weight: 600;">{{s.superLabel}}</span><span style="color: #8C93A1;">{{s.superGhz}}</span></div>
+                <div style="{{s.tileRow}}">
+                  <sc-for list="{{s.superTiles}}" as="k" hint-placeholder-count="4">
+                    <div class="tile" style="{{k.box}}"><div style="{{k.fill}}"></div></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="{{s.card2}}">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;"><span style="{{s.effColor}}">{{s.effLabel}}</span><span style="color: #8C93A1;">{{s.effGhz}}</span></div>
+                <div style="{{s.tileRow}}">
+                  <sc-for list="{{s.effTiles}}" as="k" hint-placeholder-count="6">
+                    <div class="tile" style="{{k.box}}"><div style="{{k.fill}}"></div></div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+            <div style="background: #1F232B; border-radius: 8px; padding: 7px 8px; height: 58px; box-sizing: border-box;">
+              <div style="font-size: 11px; margin-bottom: 6px; color: #ECEEF2; font-weight: 600;">{{s.gpuLabel}}</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 3px;">
+                <sc-for list="{{s.gpuCells}}" as="c" hint-placeholder-count="10">
+                  <div class="cell" style="{{c.style}}"></div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; font-size: 11px; align-items: center;">
+              <span style="color: #5FD4C4; border: 1px solid #1E4A45; border-radius: 999px; padding: 2px 8px;">{{s.neLabel}}</span>
+              <span style="color: #C4A2F0; border: 1px solid #3C2C55; border-radius: 999px; padding: 2px 8px;">{{s.memLabel}}</span>
+            </div>
+          </div>
+        </div>
+        <div class="mono" style="font-size: 11px; color: #8C93A1; margin-top: 7px; padding-left: 2px;">{{s.caption}}</div>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+// Verified specs. Floorplans are stylized: Apple hasn't published Pro/Max die layouts.
+const C = { sup: '#FF7A1A', eff: '#3D7BFF', perf: '#F2C14E', gpu: '#C9CED8', ne: '#12A594', mem: '#9B5DE5', ink: '#ECEEF2', muted: '#8C93A1' };
+const CPU_DIE = { x: 0, y: 0, w: 64, h: 112, k: 'cpu', seg: 2 };
+const MAX_DIES = [CPU_DIE, { x: 70, y: 0, w: 120, h: 112, k: 'gpu', n: 40, cols: 8, seg: 4 }];
+const PRO_MAX = { s: 6, sGhz: '', n2: 12, t2: 'Performance', c2: C.perf, g2: '', ne: 16 };
+const CHIPS = [
+  { id: 'm5', name: 'M5', w: 92, h: 78, col: 210, s: 4, sGhz: '4.46 GHz', n2: 6, t2: 'Efficiency', c2: C.eff, g2: '3.05 GHz', gpu: 10, gpuTxt: '10', ne: 16, bw: 153, bwTxt: '153 GB/s', mem: 32, dieTxt: '1 die',
+    dies: [{ x: 0, y: 0, w: 92, h: 78, k: 'soc', n: 10, cols: 5, seg: 2 }] },
+  Object.assign({ id: 'pro', name: 'M5 Pro', w: 130, h: 112, col: 280, gpu: 20, gpuTxt: '20 (or 16)', bw: 307, bwTxt: '307 GB/s', mem: 64, dieTxt: '2 dies',
+    dies: [CPU_DIE, { x: 70, y: 0, w: 60, h: 112, k: 'gpu', n: 20, cols: 4, seg: 2 }] }, PRO_MAX),
+  Object.assign({ id: 'max', name: 'M5 Max', w: 190, h: 112, col: 330, gpu: 40, gpuTxt: '40 (or 32)', bw: 614, bwTxt: '614 GB/s', mem: 128, dieTxt: '2 dies', dies: MAX_DIES }, PRO_MAX),
+  Object.assign({}, PRO_MAX, { id: 'ultra', name: 'M5 Ultra', w: 190, h: 230, col: 340, s: 12, n2: 24, gpu: 80, gpuTxt: '80', ne: 32, bw: 1228, bwTxt: '1.2 TB/s', mem: 512, dieTxt: '4 dies, UltraFusion',
+    dies: MAX_DIES.concat(MAX_DIES.map(d => Object.assign({}, d, { y: 118 }))) })
+];
+const DETECTED = 'm5';
+const T = 12;
+const SIDE_B = 'position:absolute;left:0;top:100%;width:100%;height:' + T + 'px;background:#15181D;transform-origin:top;transform:rotateX(90deg)';
+const SIDE_L = 'position:absolute;left:0;top:0;width:' + T + 'px;height:100%;background:#1E222A;transform-origin:left;transform:rotateY(-90deg)';
+
+function f(n) { return n.toFixed(2); }
+
+function blocksFor(d) {
+  const out = [];
+  const add = (x, y, w, h, col) => out.push({ style: 'left:' + f(x) + '%;top:' + f(y) + '%;width:' + f(w) + '%;height:' + f(h) + '%;background:' + col });
+  const grid = (x0, y0, x1, y1, cols, rows, n, col, gap) => {
+    const cw = (x1 - x0 - gap * (cols - 1)) / cols;
+    const ch = (y1 - y0 - gap * (rows - 1)) / rows;
+    for (let i = 0; i < n; i++) add(x0 + (i % cols) * (cw + gap), y0 + Math.floor(i / cols) * (ch + gap), cw, ch, col);
+  };
+  grid(4, 3, 96, 9, d.seg, 1, d.seg, C.mem, 2);
+  grid(4, 91, 96, 97, d.seg, 1, d.seg, C.mem, 2);
+  if (d.k === 'soc') {
+    grid(4, 13, 38, 50, 2, 2, 4, C.sup, 2.5);
+    grid(4, 53, 38, 74, 3, 2, 6, C.eff, 2.5);
+    add(4, 77, 34, 10, C.ne);
+    grid(42, 13, 96, 87, d.cols, d.n / d.cols, d.n, C.gpu, 1.8);
+  } else if (d.k === 'cpu') {
+    grid(8, 13, 92, 37, 3, 2, 6, C.sup, 4);
+    grid(8, 41, 92, 77, 4, 3, 12, C.perf, 3);
+    add(8, 80, 84, 8, C.ne);
+  } else {
+    grid(8, 13, 92, 87, d.cols, d.n / d.cols, d.n, C.gpu, 3);
+  }
+  return out;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { hover: null, pinned: DETECTED, t: 0 };
+    this.blocks = CHIPS.map(c => c.dies.map(blocksFor));
+  }
+  componentDidMount() {
+    this._iv = setInterval(() => this.setState({ t: this.state.t + 1 }), 1200);
+  }
+  componentWillUnmount() {
+    if (this._iv) clearInterval(this._iv);
+  }
+  renderVals() {
+    const st = this.state;
+    const active = st.hover || st.pinned;
+    const t = st.t;
+    const legend = [['Super', C.sup], ['Efficiency', C.eff], ['Performance', C.perf], ['GPU', C.gpu], ['Neural Engine', C.ne], ['Memory', C.mem]]
+      .map(p => ({ label: p[0], sw: 'width:10px;height:10px;border-radius:2px;background:' + p[1] }));
+
+    const chips = CHIPS.map((c, ci) => {
+      const on = c.id === active;
+      const lift = on ? 22 : 0;
+      const small = c.n2 > 6;
+      const load = (i, a, b, sp, ph) => Math.round(a + b * Math.abs(Math.sin(t * sp + i * 1.7 + ph)));
+      const box = 'background:#171A20;width:' + (small ? 14 : 20) + 'px';
+      return {
+        name: c.name,
+        isThis: c.id === DETECTED,
+        dieTxt: c.dieTxt,
+        pressed: on ? 'true' : 'false',
+        aria: 'Show ' + c.name + ' specs',
+        thumbAria: 'Show ' + c.name + ' window layout',
+        colStyle: 'width:' + c.col + 'px;height:262px;display:flex;flex-direction:column;border-radius:12px;' + (on ? 'background:#13161B;' : ''),
+        floatStyle: 'animation-delay:' + (-ci * 0.6) + 's;transition:opacity .5s ease;opacity:' + (on ? 1 : 0.42),
+        slabStyle: 'position:relative;width:' + c.w + 'px;height:' + c.h + 'px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);transform:perspective(1400px) rotateX(55deg) rotateZ(-35deg) translateZ(' + lift + 'px)',
+        shadowStyle: 'position:absolute;inset:0;background:rgba(0,0,0,' + (on ? 0.7 : 0.4) + ');filter:blur(' + (on ? 16 : 8) + 'px);transform:translateZ(' + (-lift) + 'px);transition:transform .6s ease,filter .6s ease',
+        dies: c.dies.map((d, di) => ({
+          style: 'position:absolute;left:' + d.x + 'px;top:' + d.y + 'px;width:' + d.w + 'px;height:' + d.h + 'px;transform-style:preserve-3d',
+          sideB: SIDE_B,
+          sideL: SIDE_L,
+          faceStyle: 'position:absolute;inset:0;overflow:hidden;background:#262B34;outline:1px solid ' + (on ? '#4A5160' : '#323844') + ';transform:translateZ(' + T + 'px)',
+          sweepStyle: 'animation-delay:' + (ci * 0.35 + di * 0.15) + 's',
+          blocks: this.blocks[ci][di]
+        })),
+        nameStyle: 'font-size:15px;font-weight:600;color:' + (on ? C.ink : C.muted),
+        onEnter: () => this.setState({ hover: c.id }),
+        onLeave: () => this.setState({ hover: null }),
+        onClick: () => this.setState({ pinned: c.id }),
+        thumbStyle: 'height:222px;box-sizing:border-box;background:#171A20;border-radius:10px;overflow:hidden;transition:border-color .4s ease;border:1px solid ' + (on ? '#5A6272' : '#2A2F38'),
+        detectedText: 'Detected ' + c.name,
+        card1: 'flex:' + c.s + ';background:#1F232B;border-radius:8px;padding:7px 8px',
+        card2: 'flex:' + c.n2 + ';background:#1F232B;border-radius:8px;padding:7px 8px',
+        tileRow: 'display:flex;gap:' + (small ? 3 : 5) + 'px',
+        superLabel: 'Super · ' + c.s,
+        superGhz: c.sGhz,
+        effLabel: c.t2 + ' · ' + c.n2,
+        effColor: 'font-weight:600;color:' + (c.t2 === 'Efficiency' ? '#7FA6FF' : C.perf),
+        effGhz: c.g2,
+        superTiles: Array.from({ length: c.s }, (_, i) => ({ box: box, fill: 'background:' + C.sup + ';height:' + load(i, 25, 60, 0.9, ci) + '%' })),
+        effTiles: Array.from({ length: c.n2 }, (_, i) => ({ box: box, fill: 'background:' + c.c2 + ';height:' + load(i, 12, 45, 0.6, ci * 2) + '%' })),
+        gpuLabel: 'GPU · ' + c.gpu + ' cores',
+        gpuCells: Array.from({ length: c.gpu }, (_, i) => ({ style: 'opacity:' + (0.3 + 0.6 * Math.abs(Math.sin(i * 1.37 + ci + t * 0.4))).toFixed(2) })),
+        neLabel: 'Neural Engine · ' + c.ne,
+        memLabel: c.bwTxt + ' · up to ' + c.mem + ' GB',
+        caption: 'perflevel0 ' + c.s + ' · perflevel1 "' + c.t2 + '" ' + c.n2 + ' · gpu ' + c.gpu
+      };
+    });
+
+    const act = CHIPS.find(c => c.id === active);
+    const heads = CHIPS.map(c => ({ text: c.name, style: 'text-align:right;font-weight:600;color:' + (c.id === active ? C.ink : C.muted) }));
+    const val = (c, txt) => ({ text: txt, style: 'text-align:right;font-variant-numeric:tabular-nums;' + (c.id === active ? 'color:' + C.ink + ';font-weight:600' : 'color:' + C.muted) });
+    const seg = (pct, col) => ({ style: 'height:100%;width:' + f(pct) + '%;background:' + col + ';transition:width .5s ease' });
+    const rows = [
+      { label: 'CPU cores (Super + other)', segs: [seg(act.s / 36 * 100, C.sup), seg(act.n2 / 36 * 100, act.c2)], vals: CHIPS.map(c => val(c, c.s + 'S + ' + c.n2 + c.t2[0])) },
+      { label: 'GPU cores', segs: [seg(act.gpu / 80 * 100, C.gpu)], vals: CHIPS.map(c => val(c, c.gpuTxt)) },
+      { label: 'Neural Engine cores', segs: [seg(act.ne / 32 * 100, C.ne)], vals: CHIPS.map(c => val(c, String(c.ne))) },
+      { label: 'Memory bandwidth', segs: [seg(act.bw / 1228 * 100, C.mem)], vals: CHIPS.map(c => val(c, c.bwTxt)) },
+      { label: 'Max memory', segs: [seg(act.mem / 512 * 100, C.mem)], vals: CHIPS.map(c => val(c, c.mem + ' GB')) }
+    ];
+    return { legend, chips, thumbs: chips.slice(0, 3), heads, rows, activeLine: 'Comparing ' + act.name };
+  }
+}
+</script>
+</body>
+</html>
