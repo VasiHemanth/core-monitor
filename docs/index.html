@@ -151,6 +151,37 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.03em;font-
 .m h4{font-size:16px;margin:14px 0 6px}
 .m p{color:var(--mute);font-size:13.5px}
 
+/* pin and inspect */
+.seg{display:inline-flex;gap:4px;padding:4px;margin-top:36px;border-radius:12px;background:#11141a;border:1px solid var(--line)}
+.seg button{font:600 13.5px var(--sans);color:var(--mute);background:transparent;border:0;border-radius:9px;padding:9px 16px;cursor:pointer;transition:background .2s,color .2s}
+.seg button.on{background:#232833;color:var(--ink)}
+.case{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:22px;align-items:start}
+.frame2{border-radius:14px;overflow:hidden;border:1px solid #2a2f3a;background:#181b22;box-shadow:0 40px 100px -40px rgba(0,0,0,.9)}
+.frame2 .bar{height:32px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#16181e;border-bottom:1px solid #22262e}
+.frame2 .bar i{width:11px;height:11px;border-radius:50%}
+.frame2 .bar span{margin-left:10px;font-size:12px;color:var(--mute)}
+.case img{transition:opacity .25s}
+.case img.fade{opacity:0}
+.side{display:flex;flex-direction:column;gap:16px}
+.pincard{border-radius:14px;border:1px solid #2a2f3a;width:100%;box-shadow:0 30px 80px -30px rgba(255,122,26,.25)}
+.found{padding:20px 22px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.found .fh{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.found ol{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:10px;counter-reset:f}
+.found li{position:relative;padding-left:26px;font-size:14px;color:#c5cad3}
+.found li::before{counter-increment:f;content:counter(f);position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:5px;background:#1d212a;color:var(--ink);font:700 11px var(--sans);display:grid;place-items:center}
+.found li b{color:var(--ink);font-weight:650}
+.cap{font-size:12.5px;color:var(--dim);margin-top:14px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+.hw{padding:24px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.hw b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,122,26,.14);color:var(--super);font-size:13px}
+.hw h3{font-size:17px;margin:14px 0 6px}
+.hw p{color:var(--mute);font-size:14px}
+.during{display:grid;grid-template-columns:1fr 1.6fr;gap:28px;align-items:center;margin-top:16px;padding:28px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.during h3{font-size:24px;letter-spacing:-.015em;margin-top:8px}
+.during p{color:var(--mute);font-size:14.5px;margin-top:10px}
+.during img{border-radius:12px;border:1px solid var(--line2)}
+@media (max-width:860px){.case,.how,.during{grid-template-columns:1fr}.seg{display:flex}.seg button{flex:1;padding:9px 8px}}
+
 /* compare */
 .cmp{position:relative;margin-top:56px;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;user-select:none;cursor:ew-resize;touch-action:none}
 .cmp img{width:100%}
@@ -214,6 +245,7 @@ footer a:hover{color:var(--ink)}
 <nav>
   <a class="brand" href="#"><img src="img/icon.png" alt="">Core Monitor</a>
   <div class="links">
+    <a href="#pin">Pin &amp; inspect</a>
     <a href="#features">Features</a>
     <a href="#honest">How it reads</a>
     <a href="#install">Install</a>
@@ -294,6 +326,51 @@ footer a:hover{color:var(--ink)}
       <div class="q reveal"><div class="n">01</div><h3>Which cores?</h3><p>Load and clock for every core, grouped by cluster as macOS names them: Super, Performance and Efficiency, on every chip from M1 to M6.</p></div>
       <div class="q reveal"><div class="n">02</div><h3>Why there?</h3><p>Each app's busiest threads, sorted by QoS. Background work stays on efficiency cores, and everything else tries the fast cores first.</p></div>
       <div class="q reveal"><div class="n">03</div><h3>At what cost?</h3><p>Pin an app to see its measured split across clusters, energy, instructions per clock and GPU time, straight from the kernel's own counters.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pin">
+  <div class="wrap">
+    <div class="kicker reveal">Pin and inspect</div>
+    <h2 class="reveal">Running a local model or a 3D render? Watch it work, live.</h2>
+    <p class="sub reveal">Pin the app you care about and Core Monitor measures it every second: which cluster its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
+
+    <div class="seg reveal" role="tablist">
+      <button class="on" data-s="blender" role="tab" aria-selected="true">3D rendering · Blender</button>
+      <button data-s="llm" role="tab" aria-selected="false">Local LLM · Ollama</button>
+    </div>
+
+    <div class="case reveal">
+      <div class="shot2">
+        <div class="frame2">
+          <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Inspector</span></div>
+          <img id="caseInsp" src="img/insp-blender.jpg" alt="Inspector overview for a Blender render: 325% CPU, 2.5 W, 3.9 GB, 32 busy threads, 17.6% GPU, IPC 3.07, 32% Super and 68% Efficiency">
+        </div>
+      </div>
+      <div class="side">
+        <img id="casePin" class="pincard" src="img/pin-blender.jpg" alt="Pinned Blender card: cluster split, power, energy, IPC and threads inside">
+        <div class="found">
+          <div class="fh">What this run showed</div>
+          <ol id="caseList"></ol>
+        </div>
+      </div>
+    </div>
+    <p class="cap reveal" id="caseCap"></p>
+
+    <div class="how">
+      <div class="hw reveal"><b>1</b><h3>Pin it</h3><p>From the process list, the search, or "Why it runs there". Pin a whole app with its helpers or a single process. Pins survive restarts and light up when the app starts.</p></div>
+      <div class="hw reveal"><b>2</b><h3>Watch the card</h3><p>The pinned card measures every second: cluster split, power, energy, instructions per cycle, and the processes or threads inside, with a live history.</p></div>
+      <div class="hw reveal"><b>3</b><h3>Open the Inspector</h3><p>Overview, Threads by QoS, Files and ports, Energy, and a 3-second stack Sample to see what the code is doing right now.</p></div>
+    </div>
+
+    <div class="during reveal">
+      <div class="dtxt">
+        <div class="kicker" style="color:var(--eff)">During the render</div>
+        <h3>See a fanless Mac pace itself.</h3>
+        <p>Half a minute into a Cycles render on a MacBook Air, thermal pressure reached Heavy. macOS held the Super cores near 1.4 GHz, well under their 4.46 GHz peak, while the efficiency cores kept running at 2.2 GHz and took most of the work.</p>
+      </div>
+      <img src="img/clusters-blender.jpg" alt="Super cluster at 78% load and 1.38 GHz, efficiency cluster at 85% and 2.22 GHz, during a Blender render">
     </div>
   </div>
 </section>
@@ -506,6 +583,48 @@ function render() {
 }
 render();
 if (!reduce) setInterval(step, 700); else { for (let k = 0; k < 6; k++) step(); }
+
+// ---- pin and inspect: two real captures ----
+const cases = {
+  blender: {
+    insp: "img/insp-blender.jpg", pin: "img/pin-blender.jpg",
+    inspAlt: "Inspector overview for a Blender render: 325% CPU, 2.5 W, 3.9 GB, 32 busy threads, 17.6% GPU, IPC 3.07, 32% Super and 68% Efficiency",
+    pinAlt: "Pinned Blender card: cluster split, power, energy, IPC and threads inside",
+    list: [
+      "<b>325% CPU across 32 busy threads</b>, plus <b>17.6% of the GPU</b>.",
+      "Its threads run at <b>Utility QoS</b>, so macOS put <b>68% of its CPU time on efficiency cores</b>.",
+      "<b>3.9 GB</b> memory footprint and <b>3.07 instructions per cycle</b>.",
+      "<b>2.5 W</b> of CPU power, measured by the kernel for Blender alone.",
+    ],
+    cap: "Captured on a MacBook Air (M5, 32 GB) during a Blender 5.1 Cycles render on the GPU.",
+  },
+  llm: {
+    insp: "img/insp-llm.jpg", pin: "img/pin-llm.jpg",
+    inspAlt: "Inspector overview for the Ollama model runner: 20.9 GB memory, 105 MB/s disk read, 23 threads, IPC 1.84, 99% Super",
+    pinAlt: "Pinned Ollama card: 3 processes, 53 threads, 20.9 GB, 99% Super cores",
+    list: [
+      "<b>20.9 GB</b> memory footprint for the model, so you know how much of your RAM is left.",
+      "<b>105 MB/s</b> disk reads while the weights stream in.",
+      "<b>99% of CPU time on Super cores</b>: its threads ask for user-initiated QoS.",
+      "<b>2.21 W</b> of CPU power and <b>1.84 instructions per cycle</b>, measured.",
+    ],
+    cap: "Captured on a MacBook Air (M5, 32 GB) while inkling-2-mini generated text in Ollama.",
+  },
+};
+function showCase(k) {
+  const c = cases[k], insp = $("caseInsp"), pin = $("casePin");
+  document.querySelectorAll(".seg button").forEach(b => { const on = b.dataset.s === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  [insp, pin].forEach(i => i.classList.add("fade"));
+  setTimeout(() => {
+    insp.src = c.insp; insp.alt = c.inspAlt; pin.src = c.pin; pin.alt = c.pinAlt;
+    [insp, pin].forEach(i => i.classList.remove("fade"));
+  }, reduce ? 0 : 200);
+  $("caseList").innerHTML = c.list.map(t => `<li>${t}</li>`).join("");
+  $("caseCap").textContent = c.cap;
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => showCase(b.dataset.s)));
+showCase("blender");
+new Image().src = cases.llm.insp; new Image().src = cases.llm.pin;
 
 // ---- reveal on scroll ----
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
