@@ -4,7 +4,7 @@ A native macOS app with a menu bar item. It shows how macOS spreads work across 
 
 ## Install
 
-Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) from the latest release, open it and drag Core Monitor into Applications. The app isn't notarized yet, so the first time you open it, Control-click it and choose Open (or use Open Anyway in System Settings → Privacy & Security).
+Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) from the latest release, open it and drag Core Monitor into Applications. The app isn't notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
 
 ## Build from source
 
