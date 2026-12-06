@@ -84,7 +84,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             header(pal)
             HStack(alignment: .top, spacing: 14) {
-                ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0) }
+                CPUCard()
                 VStack(spacing: 14) {
                     InsightCard()
                     CoolingCard()
@@ -148,6 +148,146 @@ struct ContentView: View {
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(pal.well, in: Capsule())
         }
+    }
+}
+
+// MARK: - CPU card
+
+/// The whole CPU in one card, the way Apple describes it ("10-core CPU with
+/// 4 performance cores and 6 efficiency cores"): a section per core type, side
+/// by side, and one graph with a line per core type.
+struct CPUCard: View {
+    @EnvironmentObject var m: Monitor
+    @Environment(\.colorScheme) private var scheme
+    @State private var showClock = false
+
+    private var totalLoad: Double {
+        let ids = m.info.levels.flatMap { Array($0.cpuIDs) }.filter { $0 < m.snap.loads.count }
+        return ids.isEmpty ? 0 : ids.map { m.snap.loads[$0] }.reduce(0, +) / Double(ids.count)
+    }
+
+    var body: some View {
+        let pal = Palette(scheme)
+        Card(fill: true) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("CPU · \(m.info.cpuCores) cores").font(.system(size: 17, weight: .semibold))
+                        HStack(spacing: 10) {
+                            ForEach(m.info.levels, id: \.index) { l in
+                                HStack(spacing: 5) {
+                                    RoundedRectangle(cornerRadius: 2).fill(Palette.level(l)).frame(width: 8, height: 8)
+                                    Text("\(l.cores) \(l.name)").font(.system(size: 12)).foregroundStyle(pal.mute)
+                                }
+                            }
+                        }
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("\(Int(totalLoad.rounded()))%").font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text("all cores").font(.system(size: 11)).foregroundStyle(pal.mute)
+                    }
+                }
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(m.info.levels, id: \.index) { l in
+                        levelSection(l, pal)
+                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+                CPUHistoryChart(showClock: $showClock)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func levelSection(_ l: CoreLevel, _ pal: Palette) -> some View {
+        let hue = Palette.level(l)
+        let ids = Array(m.ids(level: l.index))
+        let tall = l.index == 0
+        let short = l.isEfficiency ? "Eff" : l.index == 0 ? l.name : String(l.name.prefix(4))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(l.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(hue)
+                Text([l.clusters > 1 ? "\(l.clusters) clusters" : nil, l.l2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 11)).foregroundStyle(pal.mute)
+                Spacer()
+                Text("\(Int(m.load(level: l.index).rounded()))%").font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit()
+            }
+            ClockGauge(level: l)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: tall ? min(2, max(1, ids.count)) : 3), spacing: 6) {
+                ForEach(Array(ids.enumerated()), id: \.element) { n, id in
+                    CoreTile(label: "\(short) \(n)", cpu: id,
+                             load: id < m.snap.loads.count ? m.snap.loads[id] : 0,
+                             mhz: id < m.snap.coreMHz.count ? m.snap.coreMHz[id] : nil,
+                             hue: hue, tall: tall)
+                }
+            }
+        }
+    }
+}
+
+/// One graph for the CPU: a line per core type, showing load or clock.
+struct CPUHistoryChart: View {
+    @Binding var showClock: Bool
+    @EnvironmentObject var m: Monitor
+    @Environment(\.colorScheme) private var scheme
+
+    private struct Pt: Identifiable { let id: String; let t: Int; let v: Double; let level: String }
+
+    var body: some View {
+        let pal = Palette(scheme)
+        let levels = m.info.levels
+        let pts: [Pt] = levels.flatMap { l -> [Pt] in
+            let h = l.index < m.histLevels.count ? m.histLevels[l.index] : []
+            return h.map { Pt(id: "\(l.index)-\($0.id)", t: $0.id, v: showClock ? $0.clock : $0.load, level: l.name) }
+        }
+        let last = m.histLevels.first?.last?.id ?? 0
+        VStack(alignment: .leading, spacing: 6) {
+            Chart(pts) { p in
+                LineMark(x: .value("t", p.t), y: .value(showClock ? "Clock" : "Load", p.v), series: .value("Core type", p.level))
+                    .foregroundStyle(by: .value("Core type", p.level))
+                    .lineStyle(StrokeStyle(lineWidth: 1.8))
+                    .interpolationMethod(.monotone)
+            }
+            .chartForegroundStyleScale(domain: levels.map(\.name), range: levels.map { Palette.level($0) })
+            .chartLegend(.hidden)
+            .chartYScale(domain: 0...100)
+            .chartXScale(domain: max(0, last - 89)...max(90, last))
+            .chartXAxis(.hidden)
+            .chartYAxis { AxisMarks(values: [0, 50, 100]) { v in
+                AxisGridLine().foregroundStyle(pal.line)
+                AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%").font(.system(size: 9)).foregroundStyle(pal.mute) }
+            } }
+            .frame(minHeight: 70, maxHeight: 220)
+            HStack(spacing: 12) {
+                ForEach(levels, id: \.index) { l in
+                    HStack(spacing: 5) {
+                        Capsule().fill(Palette.level(l)).frame(width: 14, height: 3)
+                        Text(l.name).font(.system(size: 11)).foregroundStyle(pal.mute)
+                    }
+                }
+                Spacer()
+                HStack(spacing: 2) {
+                    seg("Load", !showClock, pal) { showClock = false }
+                    seg("Clock", showClock, pal) { showClock = true }
+                }
+                .padding(2)
+                .background(pal.well, in: RoundedRectangle(cornerRadius: 7))
+                Text(showClock ? "% of top clock · last 90 s" : "last 90 s").font(.system(size: 11)).foregroundStyle(pal.mute)
+            }
+        }
+    }
+
+    private func seg(_ t: String, _ on: Bool, _ pal: Palette, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Text(t).font(.system(size: 11, weight: .medium))
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .foregroundStyle(on ? pal.ink : pal.mute)
+                .background(on ? pal.card : .clear, in: RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain).focusEffectDisabled()
     }
 }
 
