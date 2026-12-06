@@ -237,6 +237,18 @@ footer a:hover{color:var(--ink)}
   .tr2{grid-template-columns:1fr;gap:6px}
   .tr2:first-child{display:none}
 }
+
+/* consent */
+.consent{position:fixed;left:16px;bottom:16px;z-index:60;width:min(420px,calc(100% - 32px));padding:18px 18px 16px;border-radius:16px;
+  background:rgba(18,21,27,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line2);
+  box-shadow:0 24px 70px rgba(0,0,0,.6);animation:in .4s cubic-bezier(.2,.8,.2,1)}
+.consent[hidden]{display:none}
+.consent h4{font-size:15px;margin-bottom:6px}
+.consent p{font-size:13px;color:var(--mute);line-height:1.5}
+.consent .cbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.consent .btn{justify-content:center;padding:10px 14px}
+.linkbtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
+.linkbtn:hover{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
@@ -251,7 +263,7 @@ footer a:hover{color:var(--ink)}
     <a href="#install">Install</a>
     <a href="https://github.com/VasiHemanth/core-monitor">GitHub</a>
   </div>
-  <a class="btn btn-light dl" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download</a>
+  <a class="btn btn-light dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download</a>
 </nav>
 
 <header class="hero">
@@ -260,7 +272,7 @@ footer a:hover{color:var(--ink)}
     <h1>See where every<br><span class="grad">thread runs.</span></h1>
     <p class="lede">Core Monitor shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.</p>
     <div class="cta">
-      <a class="btn btn-light btn-big dl" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a>
+      <a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a>
       <a class="btn btn-ghost btn-big" href="#features">See what it shows</a>
     </div>
     <p class="fine">MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio · Apple silicon (M1 to M6) · macOS 14 or later · about 1 MB</p>
@@ -455,7 +467,7 @@ footer a:hover{color:var(--ink)}
     <div class="kicker reveal">Install</div>
     <h2 class="reveal">Running in under a minute.</h2>
     <div class="steps">
-      <div class="st reveal"><h3>Download</h3><p><a class="dl" href="#" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">CoreMonitor.dmg</a> downloads straight away. Open it.</p></div>
+      <div class="st reveal"><h3>Download</h3><p><a class="dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">CoreMonitor.dmg</a> downloads straight away. Open it.</p></div>
       <div class="st reveal"><h3>Drag to Applications</h3><p>Drop <b>Core Monitor</b> onto the Applications folder in the window that opens.</p></div>
       <div class="st reveal"><h3>Allow it once</h3><p>The app isn't notarized yet, so macOS blocks the first launch. Open System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Or run <code>xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"</code> in Terminal.</p></div>
     </div>
@@ -474,15 +486,24 @@ open "build/Core Monitor.app"</code>
   <img src="img/icon.png" alt="Core Monitor icon" class="reveal">
   <h2 class="reveal" style="margin:0 auto">Meet your chip.</h2>
   <p class="sub reveal">Free, and no account. No admin password is needed either.</p>
-  <div class="cta reveal"><a class="btn btn-light btn-big dl" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a></div>
+  <div class="cta reveal"><a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a></div>
 </div>
 
 <footer>
   <div class="wrap">
     <span>Core Monitor. Not affiliated with Apple. The chip drawing is an original, stylized design.</span>
-    <a href="https://github.com/VasiHemanth/core-monitor">Source on GitHub</a>
+    <span style="display:flex;gap:18px"><button class="linkbtn" id="cSettings" type="button">Cookie settings</button><a href="llms.txt">llms.txt</a><a href="https://github.com/VasiHemanth/core-monitor">Source on GitHub</a></span>
   </div>
 </footer>
+
+<div class="consent" id="consent" role="dialog" aria-modal="false" aria-labelledby="consentTitle" hidden>
+  <h4 id="consentTitle">Analytics cookies</h4>
+  <p>With your OK, this page uses Google Analytics and Microsoft Clarity to see how visitors use it and which parts help. Both set cookies. Nothing loads unless you accept. The Core Monitor app itself never sends any data.</p>
+  <div class="cbtn">
+    <button class="btn btn-ghost" id="cDecline" type="button">Decline</button>
+    <button class="btn btn-light" id="cAccept" type="button">Accept</button>
+  </div>
+</div>
 
 <script>
 // Every download link points at the newest release's DMG; GitHub serves it as a download.
@@ -625,6 +646,63 @@ function showCase(k) {
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => showCase(b.dataset.s)));
 showCase("blender");
 new Image().src = cases.llm.insp; new Image().src = cases.llm.pin;
+
+// ---- analytics, only after consent ----
+// Google Analytics 4 and Microsoft Clarity load only when the visitor accepts.
+// The choice is kept in localStorage; "Cookie settings" in the footer reopens it.
+const GA_ID = "G-Y8R4QBB45R", CLARITY_ID = "zosxrib7c6", CONSENT_KEY = "cm-analytics-consent";
+function loadAnalytics() {
+  if (window.__cmAnalytics) return;
+  window.__cmAnalytics = true;
+  const g = document.createElement("script");
+  g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  document.head.appendChild(g);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", GA_ID);
+  (function (c, l, a, r, i, t, y) {
+    c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+    t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+    y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+  })(window, document, "clarity", "script", CLARITY_ID);
+}
+function clearAnalyticsCookies() {
+  const host = location.hostname;
+  document.cookie.split(";").map(c => c.split("=")[0].trim())
+    .filter(n => /^(_ga|_gid|_gat|_clck|_clsk|CLID|ANONCHK|MR|MUID|SM)/.test(n))
+    .forEach(n => ["", host, "." + host].forEach(d => {
+      document.cookie = n + "=; Max-Age=0; path=/" + (d ? "; domain=" + d : "");
+    }));
+}
+const banner = $("consent");
+function choose(v) {
+  localStorage.setItem(CONSENT_KEY, v);
+  banner.hidden = true;
+  if (v === "granted") loadAnalytics();
+  else if (window.__cmAnalytics) {
+    // Stop GA and Clarity writing again before the cookies are cleared, then reload without them.
+    window["ga-disable-" + GA_ID] = true;
+    if (window.gtag) gtag("consent", "update", { analytics_storage: "denied" });
+    if (window.clarity) clarity("consent", false);
+    clearAnalyticsCookies();
+    setTimeout(() => { clearAnalyticsCookies(); location.reload(); }, 150);
+  }
+  else clearAnalyticsCookies();
+}
+$("cAccept").addEventListener("click", () => choose("granted"));
+$("cDecline").addEventListener("click", () => choose("denied"));
+$("cSettings").addEventListener("click", () => { banner.hidden = false; $("cAccept").focus(); });
+const saved = localStorage.getItem(CONSENT_KEY);
+if (saved === "granted") loadAnalytics();
+else { clearAnalyticsCookies(); if (!saved) banner.hidden = false; }
+
+// Count DMG downloads (GA4 doesn't track .dmg links on its own), with where on the page the click came from.
+document.querySelectorAll("a.dl").forEach(a => a.addEventListener("click", () => {
+  if (!window.gtag) return;
+  const where = a.closest("nav") ? "nav" : a.closest(".hero") ? "hero" : a.closest("#install") ? "install" : a.closest(".final") ? "footer_cta" : "other";
+  gtag("event", "file_download", { file_name: "CoreMonitor.dmg", file_extension: "dmg", link_url: a.href, link_location: where });
+}));
 
 // ---- reveal on scroll ----
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });

@@ -1,0 +1,30 @@
+# Core Monitor
+
+> Core Monitor is a free, native macOS app (Swift) for Apple silicon Macs. It shows which cores macOS runs each app on and why, how the clocks respond, what an app costs in CPU power and energy, how busy the GPU is per app, and when heat or power limits start to hold the Mac back.
+
+Key facts:
+
+- Platform: macOS 14 or later, Apple silicon only (M1 to M6, including Pro, Max and Ultra). Works on MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio. Intel Macs are not supported.
+- Price: free. No account, no admin password, no network access: the app reads everything locally and sends nothing anywhere.
+- Install: download CoreMonitor.dmg, drag Core Monitor to Applications. The app is ad-hoc signed and not notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+- Core types use Apple's names as macOS reports them: Super and Efficiency cores on M5, Performance and Efficiency on M1 to M4, three tiers on M6.
+- Measured from macOS: per-core load (host_processor_info), per-core clocks (IOReport residency × the power manager's frequency tables), GPU busy time, clock and per-app GPU time, per-process CPU split across core types, power, energy and instructions per cycle (proc_pid_rusage), on-die, SSD and battery temperatures, thermal pressure, battery health as System Information reports it.
+- Inferred, and labeled as such: the likely cores for processes you don't own, from their threads' QoS, because macOS doesn't expose per-core placement.
+- Main features: a live chip floor plan generated from the detected layout; per-core cards; processes grouped by app with their busiest threads' QoS; pinned apps measured every second (for example Blender renders or local LLMs in Ollama); an Inspector per process (Overview, Threads, Files and ports, Energy, a 3-second stack Sample); a menu bar panel; a built-in load test; light and dark themes.
+
+## Download and install
+
+- [CoreMonitor.dmg (latest release)](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg): direct download of the newest build
+- [Install steps](https://vasihemanth.github.io/core-monitor/#install): download, drag to Applications, allow the first launch
+- [All releases](https://github.com/VasiHemanth/core-monitor/releases): version history and release notes
+
+## Docs
+
+- [Landing page](https://vasihemanth.github.io/core-monitor/): what the app shows, with real screenshots
+- [Pin and inspect](https://vasihemanth.github.io/core-monitor/#pin): real captures of a Blender render and a local LLM running on a MacBook Air (M5)
+- [Measured vs inferred](https://vasihemanth.github.io/core-monitor/#honest): where each number comes from
+- [README](https://github.com/VasiHemanth/core-monitor/blob/main/README.md): data sources, features, building from source, releasing
+
+## Optional
+
+- [Source code](https://github.com/VasiHemanth/core-monitor): Swift package in `swift/`, built with `swift/build.sh`; `swift/package-dmg.sh` makes the DMG
