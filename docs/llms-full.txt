@@ -15,6 +15,7 @@ Key facts:
 ## Download and install
 
 - [Coresor.dmg (latest release)](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg): direct download of the newest build
+- [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip): standalone Apple silicon CLI. Run `coresor inspect --pid 1234 --seconds 5 --json` on the Mac hosting the workload.
 - [Install steps](https://coresor.com/#install): download, drag to Applications, allow the first launch
 - [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
 - [All releases](https://github.com/VasiHemanth/coresor/releases): version history and release notes
@@ -42,6 +43,7 @@ Coresor is a free, native macOS app for Apple silicon Macs. It shows which cores
 
 - **Download:** [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) (latest release, about 1 MB)
 - **Works on:** MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio with Apple silicon (M1 to M6, including Pro, Max and Ultra)
+- **CLI:** [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip). Measure a running process with `coresor inspect --pid 1234 --seconds 5 --json`.
 - **Requires:** macOS 14 or later
 - **Price:** free, no account, no admin password, no network access
 
@@ -234,6 +236,21 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
   - each group of cores (an L2 cluster): an outline and its own L2 strip
 - **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
 
+## Command-line process inspector
+
+Download [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip), extract it, and move `coresor` to a directory on your `PATH`. It runs on an Apple silicon Mac with macOS 14 or later, with the app closed and without `sudo`. The binary is ad-hoc signed. If macOS blocks the first run, allow Coresor in System Settings → Privacy & Security → Open Anyway. Verify the ZIP against the CLI checksum in [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json).
+
+```bash
+coresor inspect --pid 1234                      # text, five-second sample
+coresor inspect --pid 1234 --seconds 10 --json  # one JSON object
+```
+
+Point it at a running process you own, then repeat the same workload and sampling window after your change. CPU time, performance-class CPU time, CPU energy, mean CPU power, and IPC are computed from differences between kernel readings. GPU time comes from the driver's process counter and may be unavailable. Memory footprint and thread QoS are end-of-window readings. QoS buckets are inferred from base thread priority. Thermal pressure describes the whole Mac at the beginning and end of the window.
+
+`--seconds` accepts whole seconds from 1 through 60. The report covers one PID. In JSON, each reading carries `kind`, `source`, and `value`. A `null` value means the reading was unavailable. Zero is a reading. Successful responses include `schemaVersion`, `process`, and `window`. Errors include `schemaVersion` and `error` with `code` and `message`. Exit status is 0 for a report, 1 for a sampling or runtime error, and 2 for invalid arguments. If the process exits or changes identity during sampling, the command returns an error.
+
+From source, run `swift/package-cli.sh` and use `swift/build/coresor`.
+
 ## Checks from the command line
 
 Run these from `swift/` after a build.
@@ -253,6 +270,6 @@ Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware is de
 ## Releases and the landing page
 
 - `swift/package-dmg.sh` builds the app and wraps it in `swift/build/Coresor.dmg`, with a link to Applications for drag-to-install.
-- Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the DMG on a macOS runner and attaches it to a GitHub Release with that tag.
+- Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the DMG and CLI ZIP on a macOS runner and attaches them to the tagged GitHub Release.
 - The landing page is `docs/index.html`. `.github/workflows/pages.yml` publishes it to GitHub Pages whenever `docs/` changes on main. Its download buttons point at `releases/latest/download/Coresor.dmg`, so they always fetch the newest release.
 - Run the snapshot command with `SNAPSCALE=2` to get sharp screenshots for the page.

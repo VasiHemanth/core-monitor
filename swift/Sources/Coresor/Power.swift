@@ -13,23 +13,7 @@ final class GPUReader {
 
     /// GPU busy share per pid over the last interval, in percent of the whole GPU.
     func sample() -> [Int32: Double] {
-        var now: [Int32: Double] = [:]
-        let acc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AGXAccelerator"))
-        guard acc != 0 else { return [:] }
-        defer { IOObjectRelease(acc) }
-        var it: io_iterator_t = 0
-        guard IORegistryEntryGetChildIterator(acc, kIOServicePlane, &it) == KERN_SUCCESS else { return [:] }
-        defer { IOObjectRelease(it) }
-        while case let s = IOIteratorNext(it), s != 0 {
-            defer { IOObjectRelease(s) }
-            guard let creator = IORegistryEntryCreateCFProperty(s, "IOUserClientCreator" as CFString, kCFAllocatorDefault, 0)?
-                    .takeRetainedValue() as? String,
-                  creator.hasPrefix("pid "), let comma = creator.firstIndex(of: ","),
-                  let pid = Int32(creator[creator.index(creator.startIndex, offsetBy: 4)..<comma]) else { continue }
-            let usage = IORegistryEntryCreateCFProperty(s, "AppUsage" as CFString, kCFAllocatorDefault, 0)?
-                .takeRetainedValue() as? [[String: Any]] ?? []
-            now[pid, default: 0] += usage.compactMap { ($0["accumulatedGPUTime"] as? NSNumber)?.doubleValue }.reduce(0, +)
-        }
+        guard let now = Self.readCounters(for: nil) else { return [:] }
         let t = Date()
         let wallNs = t.timeIntervalSince(prevAt) * 1e9
         var out: [Int32: Double] = [:]
@@ -39,6 +23,34 @@ final class GPUReader {
         prev = now
         prevAt = t
         return out
+    }
+
+    static func cumulativeTimeNanoseconds(for pid: Int32) -> Double? {
+        readCounters(for: pid)?[pid]
+    }
+
+    private static func readCounters(for target: Int32?) -> [Int32: Double]? {
+        var now: [Int32: Double] = [:]
+        let acc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AGXAccelerator"))
+        guard acc != 0 else { return nil }
+        defer { IOObjectRelease(acc) }
+        var it: io_iterator_t = 0
+        guard IORegistryEntryGetChildIterator(acc, kIOServicePlane, &it) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(it) }
+        while case let s = IOIteratorNext(it), s != 0 {
+            defer { IOObjectRelease(s) }
+            guard let creator = IORegistryEntryCreateCFProperty(s, "IOUserClientCreator" as CFString, kCFAllocatorDefault, 0)?
+                    .takeRetainedValue() as? String,
+                  creator.hasPrefix("pid "), let comma = creator.firstIndex(of: ","),
+                  let pid = Int32(creator[creator.index(creator.startIndex, offsetBy: 4)..<comma]),
+                  target == nil || pid == target else { continue }
+            let usage = IORegistryEntryCreateCFProperty(s, "AppUsage" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [[String: Any]] ?? []
+            let counters = usage.compactMap { ($0["accumulatedGPUTime"] as? NSNumber)?.doubleValue }
+                .filter { $0.isFinite && $0 >= 0 }
+            if !counters.isEmpty { now[pid, default: 0] += counters.reduce(0, +) }
+        }
+        return now
     }
 }
 

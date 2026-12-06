@@ -68,11 +68,12 @@ final class PidMeter {
             next[pid] = b
             var s = PidStats(memMB: Double(ru.ri_phys_footprint) / 1_048_576)
             // A different start time means the PID was reused: start over rather than wrap.
-            if let p = prev[pid], p.start == b.start, b.cpu >= p.cpu, b.energy >= p.energy, b.cycles >= p.cycles {
+            if let p = prev[pid], p.start == b.start, b.cpu >= p.cpu, b.pcpu >= p.pcpu,
+               b.energy >= p.energy, b.instr >= p.instr, b.cycles >= p.cycles {
                 s.cpuNs = Double(b.cpu - p.cpu) * nsPerTick
-                s.superNs = Double(b.pcpu &- p.pcpu) * nsPerTick
+                s.superNs = Double(b.pcpu - p.pcpu) * nsPerTick
                 s.energyJ = Double(b.energy - p.energy) / 1e9
-                s.instr = Double(b.instr &- p.instr)
+                s.instr = Double(b.instr - p.instr)
                 s.cycles = Double(b.cycles - p.cycles)
                 s.wall = Double(b.at - p.at) * nsPerTick / 1e9
             }

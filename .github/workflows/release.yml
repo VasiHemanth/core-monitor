@@ -1,5 +1,5 @@
 # Push a tag like v1.0.0 and this builds Coresor on a macOS runner, packs it
-# into Coresor.dmg and attaches it to a GitHub Release. The landing page's
+# into Coresor.dmg and CoresorCLI.zip and attaches them to a GitHub Release. The landing page's
 # download button points at releases/latest/download/Coresor.dmg.
 name: Release
 
@@ -21,19 +21,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the DMG
+      - name: Build the app and CLI
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           export VERSION="${TAG#v}"
           swift/package-dmg.sh
+          swift/package-cli.sh
+
+      - name: Verify the packaged CLI
+        run: |
+          TEST_DIR=$(mktemp -d)
+          ditto -x -k swift/build/CoresorCLI.zip "$TEST_DIR"
+          codesign --verify --strict "$TEST_DIR/coresor"
+          bash swift/tests/inspect.sh "$TEST_DIR/coresor"
 
       - name: Describe the build for agents and update checks
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           DMG=swift/build/Coresor.dmg
+          CLI=swift/build/CoresorCLI.zip
           cat > swift/build/latest.json <<JSON
           {
             "name": "Coresor",
@@ -43,6 +52,12 @@ jobs:
             "latestDmg": "https://github.com/${{ github.repository }}/releases/latest/download/Coresor.dmg",
             "bytes": $(stat -f %z "$DMG"),
             "sha256": "$(shasum -a 256 "$DMG" | cut -d' ' -f1)",
+            "cli": {
+              "url": "https://github.com/${{ github.repository }}/releases/download/$TAG/CoresorCLI.zip",
+              "latestUrl": "https://github.com/${{ github.repository }}/releases/latest/download/CoresorCLI.zip",
+              "bytes": $(stat -f %z "$CLI"),
+              "sha256": "$(shasum -a 256 "$CLI" | cut -d' ' -f1)"
+            },
             "minimumMacOS": "14.0",
             "requires": "Apple silicon (M1 or later)",
             "published": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -55,9 +70,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          FILES="swift/build/Coresor.dmg swift/build/latest.json"
+          FILES=(swift/build/Coresor.dmg swift/build/CoresorCLI.zip swift/build/latest.json)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" $FILES --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
           else
-            gh release create "$TAG" $FILES --title "Coresor ${TAG#v}" --generate-notes
+            gh release create "$TAG" "${FILES[@]}" --title "Coresor ${TAG#v}" --generate-notes
           fi
