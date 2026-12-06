@@ -308,11 +308,11 @@ footer a:hover{color:var(--ink)}
   <div class="wrap center">
     <div class="kicker reveal">The whole picture</div>
     <h2 class="reveal">Every core, every app, one window.</h2>
-    <p class="sub reveal">Per-core load and clocks for each cluster, every app grouped with its helpers, and the QoS of their busiest threads, which decides where macOS runs them.</p>
+    <p class="sub reveal">Per-core load and clocks for Super and efficiency cores, every app grouped with its helpers, and the QoS of their busiest threads, which decides where macOS runs them.</p>
     <div class="shot reveal">
       <div class="frame" id="tilt">
         <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-        <img src="img/window-dark.jpg" alt="Core Monitor main window: Super and Efficiency cluster cards with per-core load and clock, process list grouped by app, cooling and power panels">
+        <img src="img/window-dark.jpg" alt="Core Monitor main window: Super and Efficiency core cards with per-core load and clock, process list grouped by app, cooling and power panels">
       </div>
     </div>
   </div>
@@ -323,9 +323,9 @@ footer a:hover{color:var(--ink)}
     <div class="kicker reveal">Three questions</div>
     <h2 class="reveal">Activity Monitor tells you how much. This tells you where and why.</h2>
     <div class="qs">
-      <div class="q reveal"><div class="n">01</div><h3>Which cores?</h3><p>Load and clock for every core, grouped by cluster as macOS names them: Super, Performance and Efficiency, on every chip from M1 to M6.</p></div>
+      <div class="q reveal"><div class="n">01</div><h3>Which cores?</h3><p>Load and clock for every core, grouped by core type as macOS names them: Super, Performance and Efficiency, on every chip from M1 to M6.</p></div>
       <div class="q reveal"><div class="n">02</div><h3>Why there?</h3><p>Each app's busiest threads, sorted by QoS. Background work stays on efficiency cores, and everything else tries the fast cores first.</p></div>
-      <div class="q reveal"><div class="n">03</div><h3>At what cost?</h3><p>Pin an app to see its measured split across clusters, energy, instructions per clock and GPU time, straight from the kernel's own counters.</p></div>
+      <div class="q reveal"><div class="n">03</div><h3>At what cost?</h3><p>Pin an app to see its measured split across core types, energy, instructions per clock and GPU time, straight from the kernel's own counters.</p></div>
     </div>
   </div>
 </section>
@@ -334,7 +334,7 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <div class="kicker reveal">Pin and inspect</div>
     <h2 class="reveal">Running a local model or a 3D render? Watch it work, live.</h2>
-    <p class="sub reveal">Pin the app you care about and Core Monitor measures it every second: which cluster its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
+    <p class="sub reveal">Pin the app you care about and Core Monitor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
 
     <div class="seg reveal" role="tablist">
       <button class="on" data-s="blender" role="tab" aria-selected="true">3D rendering · Blender</button>
@@ -349,7 +349,7 @@ footer a:hover{color:var(--ink)}
         </div>
       </div>
       <div class="side">
-        <img id="casePin" class="pincard" src="img/pin-blender.jpg" alt="Pinned Blender card: cluster split, power, energy, IPC and threads inside">
+        <img id="casePin" class="pincard" src="img/pin-blender.jpg" alt="Pinned Blender card: split across core types, power, energy, IPC and threads inside">
         <div class="found">
           <div class="fh">What this run showed</div>
           <ol id="caseList"></ol>
@@ -360,7 +360,7 @@ footer a:hover{color:var(--ink)}
 
     <div class="how">
       <div class="hw reveal"><b>1</b><h3>Pin it</h3><p>From the process list, the search, or "Why it runs there". Pin a whole app with its helpers or a single process. Pins survive restarts and light up when the app starts.</p></div>
-      <div class="hw reveal"><b>2</b><h3>Watch the card</h3><p>The pinned card measures every second: cluster split, power, energy, instructions per cycle, and the processes or threads inside, with a live history.</p></div>
+      <div class="hw reveal"><b>2</b><h3>Watch the card</h3><p>The pinned card measures every second: its split across core types, power, energy, instructions per cycle, and the processes or threads inside, with a live history.</p></div>
       <div class="hw reveal"><b>3</b><h3>Open the Inspector</h3><p>Overview, Threads by QoS, Files and ports, Energy, and a 3-second stack Sample to see what the code is doing right now.</p></div>
     </div>
 
@@ -370,7 +370,7 @@ footer a:hover{color:var(--ink)}
         <h3>See your Mac pace itself under heat.</h3>
         <p>Half a minute into a Cycles render on a MacBook Air, thermal pressure reached Heavy. macOS held the Super cores near 1.4 GHz, well under their 4.46 GHz peak, while the efficiency cores kept running at 2.2 GHz and took most of the work. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks and when it starts to give ground.</p>
       </div>
-      <img src="img/clusters-blender.jpg" alt="Super cluster at 78% load and 1.38 GHz, efficiency cluster at 85% and 2.22 GHz, during a Blender render">
+      <img src="img/clusters-blender.jpg" alt="Super cores at 78% load and 1.38 GHz, efficiency cores at 85% and 2.22 GHz, during a Blender render">
     </div>
   </div>
 </section>
@@ -402,9 +402,9 @@ footer a:hover{color:var(--ink)}
       <div class="f reveal">
         <div class="txt">
           <h3>Lives in the menu bar</h3>
-          <p>A glance at both clusters, the clocks and the busiest apps without opening the window.</p>
+          <p>A glance at the Super and efficiency cores, the clocks and the busiest apps without opening the window.</p>
         </div>
-        <div class="pic"><img src="img/menu-dark.jpg" alt="Menu bar panel with cluster loads and top apps" style="width:min(280px,100%)"></div>
+        <div class="pic"><img src="img/menu-dark.jpg" alt="Menu bar panel with core loads and top apps" style="width:min(280px,100%)"></div>
       </div>
     </div>
     <div class="mini">
@@ -440,12 +440,12 @@ footer a:hover{color:var(--ink)}
     <div class="tbl reveal">
       <div class="tr2"><span>Reading</span><span>Source</span><span>Status</span></div>
       <div class="tr2"><span>Per-core load</span><span class="src">host_processor_info</span><span class="badge meas">Measured</span></div>
-      <div class="tr2"><span>Core and cluster clocks</span><span class="src">IOReport clock-state residency × the power manager's frequency tables</span><span class="badge meas">Measured</span></div>
+      <div class="tr2"><span>Core clocks</span><span class="src">IOReport clock-state residency × the power manager's frequency tables</span><span class="badge meas">Measured</span></div>
       <div class="tr2"><span>GPU busy, clock, per-app time</span><span class="src">IOReport GPU states, AGXAccelerator client counters</span><span class="badge meas">Measured</span></div>
       <div class="tr2"><span>Pinned app split, energy, IPC</span><span class="src">proc_pid_rusage v6</span><span class="badge meas">Measured</span></div>
       <div class="tr2"><span>Temperatures</span><span class="src">On-die sensors through the HID event system</span><span class="badge meas">Measured</span></div>
       <div class="tr2"><span>Thermal pressure, battery health</span><span class="src">macOS notifications, System Information</span><span class="badge rep">Reported</span></div>
-      <div class="tr2"><span>Likely cluster per app</span><span class="src">From thread QoS: macOS doesn't expose per-core placement</span><span class="badge inf">Inferred</span></div>
+      <div class="tr2"><span>Likely cores per app</span><span class="src">From thread QoS: macOS doesn't expose per-core placement</span><span class="badge inf">Inferred</span></div>
     </div>
   </div>
 </section>
@@ -589,7 +589,7 @@ const cases = {
   blender: {
     insp: "img/insp-blender.jpg", pin: "img/pin-blender.jpg",
     inspAlt: "Inspector overview for a Blender render: 325% CPU, 2.5 W, 3.9 GB, 32 busy threads, 17.6% GPU, IPC 3.07, 32% Super and 68% Efficiency",
-    pinAlt: "Pinned Blender card: cluster split, power, energy, IPC and threads inside",
+    pinAlt: "Pinned Blender card: split across core types, power, energy, IPC and threads inside",
     list: [
       "<b>325% CPU across 32 busy threads</b>, plus <b>17.6% of the GPU</b>.",
       "Its threads run at <b>Utility QoS</b>, so macOS put <b>68% of its CPU time on efficiency cores</b>.",

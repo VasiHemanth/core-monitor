@@ -288,10 +288,10 @@ final class Monitor: ObservableObject {
         }
         if p > 85 && pc < 85 && pc > 0 {
             return ("All-core clock",
-                    "Every \(info.perfName) core is busy, so the cluster runs below its single-core peak to stay within its power budget.")
+                    "Every \(info.perfName) core is busy, so they run below their single-core peak to stay within the power budget.")
         }
         if p > 40 && e > 40 {
-            return ("Both clusters working",
+            return ("All cores busy",
                     "More threads want to run than the \(info.perfName) cores can hold, so the scheduler spills them onto \(info.lowName.lowercased()) cores instead of making them wait.")
         }
         if p < 15 && e > 25 {

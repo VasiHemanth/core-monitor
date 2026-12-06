@@ -234,9 +234,9 @@ struct ClusterCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 7) {
                             RoundedRectangle(cornerRadius: 3).fill(hue).frame(width: 10, height: 10)
-                            Text("\(level.name) cluster\(level.clusters > 1 ? "s" : "")").font(.system(size: 15, weight: .semibold))
+                            Text("\(level.name) cores").font(.system(size: 15, weight: .semibold))
                         }
-                        Text([level.clusters > 1 ? "\(level.clusters) clusters" : nil,
+                        Text([level.clusters > 1 ? "\(level.clusters) groups" : nil,
                               level.l2MB.map { "\($0) MB \(level.clusters > 1 ? "L2 each" : "shared L2")" },
                               m.maxMHz(level: level.index).map { "up to \(ghz($0))" }].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 12)).foregroundStyle(pal.mute)
@@ -480,8 +480,8 @@ struct ProcessList: View {
                     ScrollView { LazyVStack(spacing: 0) { rows(pal, limit: 200) } }
                 }
                 Spacer(minLength: 0)
-                Text(m.treeMode ? "Parent rows include everything under them. Split bars are measured for apps you run; other clusters are inferred from thread QoS."
-                                : "Split bars are measured for apps you run; other clusters are inferred from thread QoS.")
+                Text(m.treeMode ? "Parent rows include everything under them. Split bars are measured for apps you run; for other processes the cores are inferred from thread QoS."
+                                : "Split bars are measured for apps you run; for other processes the cores are inferred from thread QoS.")
                     .font(.system(size: 11)).foregroundStyle(pal.mute)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 8)
@@ -555,7 +555,7 @@ struct ProcessList: View {
                         RoundedRectangle(cornerRadius: 2).fill(Palette.cluster(c)).frame(width: 8, height: 8)
                         Text(c == .eff ? "\(m.info.lowName) only" : "\(m.info.perfName) first")
                     }
-                } else { Text("Cluster") }
+                } else { Text("Cores") }
             }
             .frame(width: 130, alignment: .leading)
         }
@@ -616,7 +616,7 @@ struct WhyCard: View {
                     Text(r.mixDescription + " " + r.dominant.why).lineLimit(6).font(.system(size: 13)).foregroundStyle(pal.ink.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("Select a process to see which cluster macOS gives it and why.").font(.system(size: 13))
+                    Text("Select a process to see which cores macOS gives it and why.").font(.system(size: 13))
                 }
             }
         }

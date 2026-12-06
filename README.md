@@ -1,6 +1,6 @@
 # Core Monitor
 
-A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency clusters on Apple Silicon.
+A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency cores on Apple Silicon.
 
 ## Install
 
@@ -23,12 +23,12 @@ To keep it, drag `swift/build/Core Monitor.app` into `/Applications`. It's ad-ho
 | Reading | Source | Status |
 | --- | --- | --- |
 | Per-core load | `host_processor_info` | Measured |
-| Per-core and cluster clocks | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
+| Per-core clocks, by core type | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
 | GPU utilization | IOKit `PerformanceStatistics` | Measured |
 | GPU clock | IOReport GPU performance-state residency, weighted by the GPU frequency table | Measured. Checked on M5: idle runs at P1 = 338 MHz, a Metal Blender render at P7 to P12 = 1084 to 1578 MHz |
 | Busy threads' QoS | `ps -M`, which can read root-owned processes | Measured |
-| Likely cluster | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
-| Pinned apps: cluster split, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
+| Likely cores | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
+| Pinned apps: split across core types, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
 | Thermal pressure | `com.apple.system.thermalpressurelevel` | Reported by macOS |
 | Total chip power | Not shown | The IOReport energy counters stopped updating in macOS 27 |
 
@@ -43,7 +43,7 @@ IOReport is a private framework. It's loaded at run time, so if Apple changes it
 
   For system processes macOS only allows the QoS view.
 - **Search** covers every running process, not only the busiest ones, and matches by name or PID.
-- **Cooling** shows macOS's thermal pressure level and flags throttling. A cluster counts as throttling when it has been over 80% load for at least 20 s and its clock has fallen 10% or more below its early peak.
+- **Cooling** shows macOS's thermal pressure level and flags throttling. A core type counts as throttling when it has been over 80% load for at least 20 s and its clock has fallen 10% or more below its early peak.
 - **Settings** (⌘,):
   - appearance: match macOS (default), light or dark
   - menu bar style
@@ -53,7 +53,7 @@ IOReport is a private framework. It's loaded at run time, so if Apple changes it
   - a "This Mac" page listing the detected hardware and where each number comes from
 
 Everything hardware-specific is detected at launch, so the same build adapts to other Apple Silicon Macs:
-- chip, model, core counts and cluster names
+- chip, model, core counts and core type names
 - clock tables, L2 sizes and GPU cores
 - whether the Mac has a fan
 
@@ -61,7 +61,7 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 
 - **List / Tree**: the tree groups processes by app bundle (helpers included), same-name processes into one row, and each process's threads by QoS. Pin an app row to measure the whole app.
 - **Inspector**: double-click any row, or use Inspect. Tabs:
-  - Overview: CPU, power, memory, threads, GPU, disk, IPC, cluster split
+  - Overview: CPU, power, memory, threads, GPU, disk, IPC, split across core types
   - Threads: with the names the app gives them
   - Files and ports: from `lsof`
   - Energy: watts, energy since the app started, idle wake-ups, and whether it's holding the Mac awake
@@ -77,12 +77,12 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 - **GPU details**: click GPU in the header. You get busy % with a 60 s graph, the apps using the GPU, and the core count.
 - **Chip view**: open it from the header, the menu bar or the GPU popover. It's a stylized floor plan generated from the detected layout: one die on M5, a CPU die beside a GPU die on M5 Pro and Max.
   - **Whole Mac:** cores fill with live load and show their clocks, and GPU cells light with GPU busy %.
-  - **A pinned app:** the floor plan lights by that app's measured share of each cluster and its GPU share.
+  - **A pinned app:** the floor plan lights by that app's measured share of each core type and its GPU share.
   - **Wiring:** memory controllers connect through buses and a spine to every block. Each route brightens with its block's load and carries packets in proportion. This shows activity, not measured bandwidth.
   - **Floor plan / 3D:** the 3D view tilts the die with its activity layer lifted above it. Drag to rotate.
 
   Block positions are illustrative, since Apple doesn't publish them; counts come from the Mac.
-- **Core levels** come from macOS: `hw.nperflevels`, then each level's name, core count, clusters (`cpusperl2`) and L2. The app draws one cluster card per level, so it handles every layout so far:
+- **Core levels** come from macOS: `hw.nperflevels`, then each level's name, core count, clusters (`cpusperl2`) and L2. The app draws one card per core type, so it handles every layout so far:
   - two levels on M1 to M5
   - "Super" plus "Performance" on M5 Pro and Max, which have no efficiency cores
   - three levels on M6
@@ -93,7 +93,7 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
   - the fastest tier: tall, narrow blocks (4 in a row on M5, two rows of 5 on M4 Pro, three rows of 4 on M4 Max)
   - efficiency cores: small, wide blocks, 2 across
   - a middle Performance tier: medium squares (M5 Pro, Max and M6)
-  - each cluster: an outline and its own L2 strip
+  - each group of cores (an L2 cluster): an outline and its own L2 strip
 - **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
 
 ## Checks from the command line

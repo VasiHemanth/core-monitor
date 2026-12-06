@@ -226,7 +226,7 @@ struct ChipWindow: View {
                             .font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                     } else if let f = focus {
                         Text("Showing \(f.title)").font(.system(size: 14, weight: .semibold))
-                        Text("Its measured CPU time per cluster, spread evenly over that cluster's cores, and its GPU share. macOS doesn't say which exact core a thread ran on.")
+                        Text("Its measured CPU time per core type, spread evenly over those cores, and its GPU share. macOS doesn't say which exact core a thread ran on.")
                             .font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("Whole Mac, live").font(.system(size: 14, weight: .semibold))
@@ -266,7 +266,7 @@ struct ChipWindow: View {
                     legend(Palette.gpu, "GPU cores", pal)
                     legend(Palette.neural, "Neural Engine", pal)
                     legend(Palette.memory, "Unified memory", pal)
-                    Text("Shapes follow Apple's die schematics: tall blocks are the fastest cores, small wide blocks are efficiency cores, medium squares are a middle Performance tier. Each cluster has its own L2 strip.")
+                    Text("Shapes follow Apple's die schematics: tall blocks are the fastest cores, small wide blocks are efficiency cores, medium squares are a middle Performance tier. Each group of cores has its own L2 strip.")
                         .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                     Text("Stylized and original: built from this Mac's detected layout. Placement is illustrative; counts are real.")
                         .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
@@ -322,7 +322,7 @@ struct ChipWindow: View {
                 }
                 let clocks = previewSpec == nil ? m.mhz(level: k).map { " · \(ghz($0))" } ?? "" : ""
                 return ("\(l.cores) \(l.name) cores", "\(Int(avg(values.loads[k])))% busy" + clocks,
-                        what + " \(l.clusters) cluster\(l.clusters == 1 ? "" : "s")" + (l.l2MB.map { ", \($0) MB of L2 \(l.clusters > 1 ? "each" : "shared")" } ?? "") + ".")
+                        what + (l.clusters > 1 ? " In \(l.clusters) groups" + (l.l2MB.map { ", \($0) MB of L2 each" } ?? "") + "." : (l.l2MB.map { " \($0) MB of L2 shared." } ?? "")))
             case .gpu:
                 return ("\(values.info.gpuCores.map(String.init) ?? "") GPU cores", "\(Int(values.gpu))% busy" + (values.gpuMHz.map { " · \(ghz($0))" } ?? "") + " (whole GPU)",
                         "Graphics, video effects and Metal compute. " + (values.spec?.gpuNeuralAccelerators == true ? "Each core has a Neural Accelerator for AI work. " : "") + "macOS reports one busy figure for the whole GPU, so every core shows the same level.")

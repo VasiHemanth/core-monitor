@@ -273,7 +273,7 @@ struct FocusCard: View {
                     Text("\(m.info.lowName) \(Int(((1 - share) * 100).rounded()))%").foregroundStyle(Palette.eff)
                 }
                 .font(.system(size: 11, weight: .semibold))
-                Text(f.measuredPids < f.pids ? "Measured for \(f.measuredPids) of \(f.pids) processes" : "Measured CPU time per cluster")
+                Text(f.measuredPids < f.pids ? "Measured for \(f.measuredPids) of \(f.pids) processes" : "Measured CPU time per core type")
                     .font(.system(size: 10)).foregroundStyle(pal.mute)
             }
         } else if !f.measured {
@@ -369,8 +369,8 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.radioGroup)
                 Picker("Menu bar shows", selection: $menuStyle) {
-                    Text("Both clusters").tag("both")
-                    Text("\(m.info.perfName) cluster only").tag("super")
+                    Text("All cores").tag("both")
+                    Text("\(m.info.perfName) cores only").tag("super")
                     Text("Icon only").tag("icon")
                 }
             }
@@ -423,8 +423,8 @@ struct ThisMacView: View {
                 ("Model", i.product),
                 ("Chip", i.chip),
                 ("CPU", "\(i.cpuCores) cores: \(i.nPerf) \(i.perfName) + \(i.nEff) \(i.lowName.lowercased())"),
-                ("\(i.perfName) cluster", [i.pMaxMHz.map { "up to \(ghz($0))" }, i.pL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
-                ("\(i.lowName) cluster", [i.eMaxMHz.map { "up to \(ghz($0))" }, i.eL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
+                ("\(i.perfName) cores", [i.pMaxMHz.map { "up to \(ghz($0))" }, i.pL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
+                ("\(i.lowName) cores", [i.eMaxMHz.map { "up to \(ghz($0))" }, i.eL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
                 ("GPU", i.gpuCores.map { "\($0) cores" } ?? "Unknown"),
                 ("Memory", "\(i.memGB) GB unified"),
                 ("Cooling", i.isFanless ? "Passive (no fan)" : "Fan"),
