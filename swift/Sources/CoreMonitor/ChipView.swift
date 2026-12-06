@@ -261,7 +261,9 @@ struct ChipWindow: View {
                     legend(Palette.gpu, "GPU cores", pal)
                     legend(Palette.neural, "Neural Engine", pal)
                     legend(Palette.memory, "Unified memory", pal)
-                    Text("A stylized floor plan built from this Mac's detected layout. Apple doesn't publish block positions, so placement is illustrative; counts are real.")
+                    Text("Shapes follow Apple's die schematics: tall blocks are the fastest cores, small wide blocks are efficiency cores, medium squares are a middle Performance tier. Each cluster has its own L2 strip.")
+                        .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
+                    Text("Stylized and original: built from this Mac's detected layout. Placement is illustrative; counts are real.")
                         .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -461,7 +463,7 @@ struct DieView: View {
     }
 
     private func cpuSide(w: CGFloat, h: CGFloat) -> some View {
-        let restShare = (twoDies ? 0.34 : 0.3) / Double(max(1, levels.count - 1))
+        let restShare = (twoDies ? 0.34 : levels.count > 2 ? 0.42 : 0.3) / Double(max(1, levels.count - 1))
         return VStack(alignment: .leading, spacing: 8) {
             if !glowOnly && !dense {
                 Text(i.chip.replacingOccurrences(of: "Apple ", with: ""))
@@ -477,7 +479,7 @@ struct DieView: View {
                 block(.level(l.index), caption: (dense && l.index == 0 ? "\(i.chip.replacingOccurrences(of: "Apple ", with: "")) · package \(values.part.index + 1) · " : "") + "\(l.name) · \(loads.count) cores" + (l.l2MB.map { " · \($0) MB L2" } ?? "") + avgClock(mhz)) {
                     levelCores(l, loads, mhz)
                 }
-                .frame(height: h * (dense ? (l.index == 0 ? 0.36 : 0.26 / Double(max(1, levels.count - 1))) : (l.index == 0 ? (twoDies ? 0.24 : (levels.count > 2 ? 0.28 : 0.38)) : restShare)))
+                .frame(height: h * (dense ? (l.index == 0 ? 0.36 : 0.26 / Double(max(1, levels.count - 1))) : (l.index == 0 ? (twoDies ? 0.24 : (levels.count > 2 ? 0.22 : 0.38)) : restShare)))
             }
             HStack(spacing: 8) {
                 block(.neural, caption: "Neural Engine" + (values.spec.map { " · \($0.neuralCores / max(1, values.part.of)) cores" } ?? "")) {
@@ -500,32 +502,75 @@ struct DieView: View {
         }
     }
 
-    /// A level's cores, one group per cluster. The fastest tier is drawn tall.
+    /// How a core type is drawn, following Apple's die schematics: the fastest
+    /// tier as tall narrow blocks, efficiency cores as small wide blocks, and a
+    /// middle tier (M5 Pro, Max, M6) as medium squares.
+    enum CoreShape { case tall, medium, small }
+
+    private func shape(_ l: CoreLevel) -> CoreShape {
+        l.index == 0 ? .tall : l.isEfficiency ? .small : .medium
+    }
+
+    /// Columns per row, like Apple's layouts: 4 Super on M5, 2 rows of 5 on M4 Pro, 3 rows of 4 on M4 Max.
+    private func columns(_ shape: CoreShape, _ n: Int) -> Int {
+        switch shape {
+        case .tall:
+            if n <= 6 { return max(1, n) }
+            return [5, 4, 6, 3].first { n % $0 == 0 } ?? 4
+        case .medium: return min(n, [4, 3, 6].first { n % $0 == 0 } ?? 3)
+        case .small: return min(n, 2)
+        }
+    }
+
+    /// A level's cores. When clusters fill whole rows, each cluster gets an
+    /// outline and its own L2 strip.
     private func levelCores(_ l: CoreLevel, _ loads: [Double], _ mhz: [Double?]) -> some View {
-        let tall = l.index == 0
+        let sh = shape(l)
+        let hue = Palette.level(l)
         let clusters = max(1, min(l.clusters / max(1, values.part.of), loads.count))
         let per = max(1, Int((Double(loads.count) / Double(clusters)).rounded(.up)))
-        let cols = tall ? (per <= 4 ? per : Int((Double(per) / 2).rounded(.up))) : min(3, per)
-        let hue = Palette.level(l)
-        return HStack(spacing: 8) {
-            ForEach(0..<clusters, id: \.self) { c in
-                let slice = Array(loads.dropFirst(c * per).prefix(per))
-                VStack(spacing: 4) {
-                    ForEach(0..<Int((Double(slice.count) / Double(cols)).rounded(.up)), id: \.self) { r in
-                        HStack(spacing: 4) {
-                            ForEach(0..<cols, id: \.self) { k in
-                                let n = r * cols + k
-                                if n < slice.count {
-                                    core(slice[n], c * per + n < mhz.count ? mhz[c * per + n] : nil, hue, tall: tall && cols <= 4)
-                                } else { Color.clear }
-                            }
+        let cols = columns(sh, sh == .small ? per : loads.count <= 6 ? loads.count : per)
+        let byCluster = per % cols == 0 || clusters == 1
+        let groups: [[Int]] = byCluster
+            ? (0..<clusters).map { c in Array((c * per)..<min(loads.count, (c + 1) * per)) }
+            : [Array(0..<loads.count)]
+        let stackClusters = sh == .tall && groups.count > 1
+        return Group {
+            if stackClusters {
+                VStack(spacing: 6) { ForEach(Array(groups.enumerated()), id: \.offset) { _, g in clusterView(l, g, loads, mhz, cols, sh, hue, outlined: true) } }
+            } else {
+                HStack(alignment: .top, spacing: 8) { ForEach(Array(groups.enumerated()), id: \.offset) { _, g in clusterView(l, g, loads, mhz, cols, sh, hue, outlined: groups.count > 1) } }
+            }
+        }
+    }
+
+    private func clusterView(_ l: CoreLevel, _ idx: [Int], _ loads: [Double], _ mhz: [Double?], _ cols: Int,
+                             _ sh: CoreShape, _ hue: Color, outlined: Bool) -> some View {
+        let rows = Int((Double(idx.count) / Double(cols)).rounded(.up))
+        return VStack(spacing: 3) {
+            VStack(spacing: sh == .small ? 3 : 4) {
+                ForEach(0..<rows, id: \.self) { r in
+                    HStack(spacing: sh == .small ? 3 : 4) {
+                        ForEach(0..<cols, id: \.self) { k in
+                            let n = r * cols + k
+                            if n < idx.count {
+                                let i = idx[n]
+                                core(loads[i], i < mhz.count ? mhz[i] : nil, hue, shape: sh)
+                            } else { Color.clear }
                         }
                     }
                 }
-                .padding(clusters > 1 ? 3 : 0)
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(clusters > 1 && !glowOnly ? hue.opacity(0.25) : .clear, lineWidth: 1))
+            }
+            if !glowOnly, let l2 = l.l2MB {
+                HStack(spacing: 4) {
+                    HStack(spacing: 1.5) { ForEach(0..<18, id: \.self) { _ in Rectangle().fill(hue.opacity(0.22)) } }
+                    if !compact && !dense { Text("\(l2) MB L2").font(.system(size: 8, weight: .semibold, design: .monospaced)).foregroundStyle(hue.opacity(0.9)).fixedSize() }
+                }
+                .frame(height: compact || dense ? 3 : 7)
             }
         }
+        .padding(outlined ? 3 : 0)
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(outlined && !glowOnly ? hue.opacity(0.28) : .clear, lineWidth: 1))
     }
 
     private func gpuSide(w: CGFloat, h: CGFloat, withMemory: Bool) -> some View {
@@ -610,9 +655,10 @@ struct DieView: View {
         return " · " + ghz(vals.reduce(0, +) / Double(vals.count))
     }
 
-    private func core(_ v: Double, _ mhz: Double?, _ c: Color, tall: Bool) -> some View {
-        ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 4).fill(glowOnly ? Color.clear : Color(hex: 0x1F232B))
+    private func core(_ v: Double, _ mhz: Double?, _ c: Color, shape sh: CoreShape) -> some View {
+        let tall = sh == .tall
+        return ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: sh == .small ? 3 : 4).fill(glowOnly ? Color.clear : Color(hex: 0x1F232B))
             GeometryReader { g in
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -620,32 +666,51 @@ struct DieView: View {
                         .frame(height: g.size.height * min(1, v / 100))
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: sh == .small ? 3 : 4))
             .shadow(color: c.opacity(v > 60 ? 0.7 : 0), radius: glowOnly ? 10 : 5)
-            if !glowOnly {
-                VStack(spacing: 3) {
-                    RoundedRectangle(cornerRadius: 1).fill(Color.white.opacity(0.10)).frame(height: tall ? 5 : 3)
-                    HStack(spacing: tall ? 5 : 3) {
-                        ForEach(0..<(tall ? 3 : 2), id: \.self) { _ in Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
-                    }
-                    .frame(maxHeight: tall ? 36 : 8)
-                    Spacer(minLength: 0)
-                }
-                .padding(tall ? 5 : 3)
-                .allowsHitTesting(false)
-            }
+            if !glowOnly { coreDetail(sh).allowsHitTesting(false) }
             if !glowOnly && !compact && !dense {
                 VStack(spacing: 1) {
                     Spacer()
                     Text("\(Int(v.rounded()))%").font(.system(size: tall ? 13 : 10, weight: .bold, design: .rounded)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    if tall, let mhz { Text(String(format: "%.2f GHz", mhz / 1000)).font(.system(size: 9)).foregroundStyle(Color(hex: 0xC5CAD3)) }
+                    if tall, let mhz { Text(String(format: "%.2f GHz", mhz / 1000)).font(.system(size: 9)).foregroundStyle(Color(hex: 0xC5CAD3)).lineLimit(1).minimumScaleFactor(0.7) }
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, sh == .small ? 2 : 4)
                 .foregroundStyle(Color(hex: 0xECEEF2))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: dense ? 8 : (tall ? 40 : 22), maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: dense ? 8 : (tall ? 40 : 18), maxHeight: .infinity)
+    }
+
+    /// Inner structure that tells core types apart at a glance, as on Apple's schematics.
+    @ViewBuilder private func coreDetail(_ sh: CoreShape) -> some View {
+        let line = Color.white.opacity(0.09)
+        switch sh {
+        case .tall:
+            VStack(spacing: 3) {
+                RoundedRectangle(cornerRadius: 1).fill(Color.white.opacity(0.11)).frame(height: 5)
+                HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Rectangle().fill(line).frame(width: 1) } }
+                    .frame(maxHeight: 40)
+                RoundedRectangle(cornerRadius: 1).strokeBorder(line, lineWidth: 1).frame(width: 12, height: 10)
+                Spacer(minLength: 0)
+            }
+            .padding(5)
+        case .medium:
+            VStack(spacing: 3) {
+                HStack(spacing: 3) { ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).strokeBorder(line, lineWidth: 1) } }
+                HStack(spacing: 3) { ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).strokeBorder(line, lineWidth: 1) } }
+                Spacer(minLength: 0)
+            }
+            .frame(maxHeight: 26)
+            .padding(4)
+        case .small:
+            HStack {
+                RoundedRectangle(cornerRadius: 1).strokeBorder(line, lineWidth: 1).frame(width: 9, height: 7)
+                Spacer(minLength: 0)
+            }
+            .padding(4)
+        }
     }
 
     private func stripes(_ c: Color) -> some View {

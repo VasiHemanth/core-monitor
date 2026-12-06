@@ -79,6 +79,11 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 - **Chip catalog** (`ChipCatalog.swift`): what macOS can't report, from Apple's specs. That's dies, Neural Engine size, peak bandwidth and system cache, for every chip from M1 to M6. M7 is still only rumored.
   - The floor plan follows the catalog: one die; a CPU die beside a GPU die on M5 Pro and Max; or two packages joined by UltraFusion on every Ultra.
   - **Preview** in the chip view draws any chip in the catalog with simulated load.
+- **Core types by shape**, following the layout of Apple's die schematics (for example the M4 Pro, M4 Max and M5 newsroom images). The floor plan uses no Apple artwork:
+  - the fastest tier: tall, narrow blocks (4 in a row on M5, two rows of 5 on M4 Pro, three rows of 4 on M4 Max)
+  - efficiency cores: small, wide blocks, 2 across
+  - a middle Performance tier: medium squares (M5 Pro, Max and M6)
+  - each cluster: an outline and its own L2 strip
 - **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
 
 ## Checks from the command line
