@@ -191,6 +191,12 @@ struct ChipWindow: View {
             }
             if let b = selected { blockCard(b, pal) }
             Card {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(m.info.memGB) GB unified memory").font(.system(size: 13, weight: .semibold))
+                    Text(bandwidthLine).font(.system(size: 11)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Card {
                 VStack(alignment: .leading, spacing: 6) {
                     legend(Palette.perf, "\(m.info.perfName) cores", pal)
                     legend(Palette.eff, "\(m.info.lowName) cores", pal)
@@ -203,6 +209,13 @@ struct ChipWindow: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    /// Apple's published peak bandwidth for the M5 family; macOS gives apps no live reading.
+    private var bandwidthLine: String {
+        let c = m.info.chip
+        let peak: String? = c.hasSuffix("M5 Max") ? "614 GB/s" : c.hasSuffix("M5 Pro") ? "307 GB/s" : c.hasSuffix("M5") ? "153 GB/s" : nil
+        return (peak.map { "Up to \($0) (Apple's spec). " } ?? "") + "Dots on the plan show activity from the live load, not measured bandwidth."
     }
 
     private func avg(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
@@ -308,6 +321,7 @@ struct DieView: View {
                 }
             }
         }
+        .overlay { if !glowOnly && !compact { TrafficLayer(values: values, twoDies: twoDies).allowsHitTesting(false) } }
         .animation(.easeOut(duration: 0.5), value: values.high)
         .animation(.easeOut(duration: 0.5), value: values.gpu)
     }
@@ -315,7 +329,20 @@ struct DieView: View {
     @ViewBuilder private func die<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         c()
             .padding(10)
-            .background(glowOnly ? Color.clear : Color(hex: 0x12151A), in: RoundedRectangle(cornerRadius: 10))
+            .background {
+                if !glowOnly {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x12151A))
+                        Canvas { ctx, size in
+                            var p = Path()
+                            stride(from: 0, through: size.width, by: 16).forEach { x in p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height)) }
+                            stride(from: 0, through: size.height, by: 16).forEach { y in p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y)) }
+                            ctx.stroke(p, with: .color(Color.white.opacity(0.03)), lineWidth: 0.5)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+            }
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(glowOnly ? Color.clear : Color(hex: 0x3A404C), lineWidth: 1))
     }
 
@@ -338,7 +365,7 @@ struct DieView: View {
                     .padding(8)
                     .background(Color(hex: 0x1B1F26), in: RoundedRectangle(cornerRadius: 6))
             }
-            block(.high) {
+            block(.high, caption: "\(i.perfName) · \(values.high.count) cores" + (i.pL2MB.map { " · \($0) MB L2" } ?? "") + avgClock(values.highMHz)) {
                 HStack(spacing: 5) {
                     ForEach(Array(values.high.enumerated()), id: \.offset) { n, v in
                         core(v, n < values.highMHz.count ? values.highMHz[n] : nil, Palette.perf, tall: true)
@@ -346,7 +373,7 @@ struct DieView: View {
                 }
             }
             .frame(height: h * (twoDies ? 0.27 : 0.4))
-            block(.low) {
+            block(.low, caption: "\(i.lowName) · \(values.low.count) cores" + (i.eL2MB.map { " · \($0) MB L2" } ?? "") + avgClock(values.lowMHz)) {
                 HStack(spacing: 8) {
                     ForEach(0..<max(1, i.lowClusters), id: \.self) { c in
                         let per = max(1, values.low.count / max(1, i.lowClusters))
@@ -369,7 +396,7 @@ struct DieView: View {
             }
             .frame(height: h * (twoDies ? 0.3 : 0.26))
             HStack(spacing: 8) {
-                block(.neural) {
+                block(.neural, caption: i.chip.contains("M5") ? "Neural Engine · 16 cores" : "Neural Engine") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 2) {
                         ForEach(0..<16, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: 1.5).fill(Palette.neural.opacity(glowOnly ? 0 : 0.35)).frame(height: compact ? 10 : 16)
@@ -377,7 +404,7 @@ struct DieView: View {
                     }
                 }
                 if twoDies {
-                    block(.cache) { stripes(Color(hex: 0x8C93A1)) }.frame(width: w * 0.28)
+                    block(.cache, caption: "Cache") { stripes(Color(hex: 0x8C93A1)) }.frame(width: w * 0.28)
                 }
             }
             if twoDies { block(.io) { label("Thunderbolt · SSD") }.frame(height: 26) }
@@ -389,12 +416,15 @@ struct DieView: View {
         let cols = n <= 10 ? 5 : n <= 20 ? 5 : 8
         return VStack(spacing: 8) {
             if withMemory { memoryStrip }
-            block(.gpu) {
-                VStack(spacing: 4) {
-                    ForEach(0..<Int((Double(n) / Double(cols)).rounded(.up)), id: \.self) { r in
-                        HStack(spacing: 4) {
-                            ForEach(0..<cols, id: \.self) { k in
-                                if r * cols + k < n { gpuCell } else { Color.clear }
+            block(.gpu, caption: "GPU · \(n) cores · \(Int(values.gpu.rounded()))% busy") {
+                TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+                    let phase = Int(ctx.date.timeIntervalSinceReferenceDate * 4)
+                    VStack(spacing: 4) {
+                        ForEach(0..<Int((Double(n) / Double(cols)).rounded(.up)), id: \.self) { r in
+                            HStack(spacing: 4) {
+                                ForEach(0..<cols, id: \.self) { k in
+                                    if r * cols + k < n { gpuCell(r * cols + k, phase) } else { Color.clear }
+                                }
                             }
                         }
                     }
@@ -405,7 +435,7 @@ struct DieView: View {
                 block(.media) { label("Media") }
                 if !twoDies {
                     block(.io) { label("IO") }
-                    block(.cache) { stripes(Color(hex: 0x8C93A1)) }.frame(width: w * 0.36)
+                    block(.cache, caption: "System cache") { stripes(Color(hex: 0x8C93A1)) }.frame(width: w * 0.36)
                 } else {
                     block(.media) { label("Display") }
                 }
@@ -415,15 +445,52 @@ struct DieView: View {
         }
     }
 
-    private var gpuCell: some View {
+    /// One GPU core: execution lanes, a ray tracing unit and, on M5, its Neural
+    /// Accelerator. macOS reports one busy figure for the whole GPU, so every core
+    /// lights the same share of lanes; the pattern moves to show it's live.
+    private func gpuCell(_ index: Int, _ phase: Int) -> some View {
         let v = values.gpu
-        return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 3).fill(glowOnly ? Color.clear : Color(hex: 0x1F232B))
-            RoundedRectangle(cornerRadius: 3).fill(Palette.gpu.opacity(0.12 + 0.75 * v / 100))
-                .opacity(v > 0.5 ? 1 : 0)
-                .shadow(color: Palette.gpu.opacity(v > 40 ? 0.6 : 0), radius: 6)
+        let lanes = 12
+        let lit = Int((v / 100 * Double(lanes)).rounded())
+        return ZStack {
+            RoundedRectangle(cornerRadius: 4).fill(glowOnly ? Color.clear : Color(hex: 0x1A1D23))
+            RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.gpu.opacity(glowOnly ? 0 : 0.18 + 0.5 * v / 100), lineWidth: 1)
+            VStack(spacing: 3) {
+                HStack {
+                    Text(glowOnly ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color(hex: 0x8C93A1))
+                    Spacer()
+                    RoundedRectangle(cornerRadius: 1).fill(Palette.gpu.opacity(glowOnly ? 0 : 0.25 + 0.5 * v / 100)).frame(width: 7, height: 7)
+                }
+                VStack(spacing: 2) {
+                    ForEach(0..<lanes / 3, id: \.self) { row in
+                        HStack(spacing: 2) {
+                            ForEach(0..<3, id: \.self) { col in
+                                let l = row * 3 + col
+                                let on = (l + phase + index * 5) % lanes < lit
+                                RoundedRectangle(cornerRadius: 1.5)
+                                    .fill(on ? Palette.gpu.opacity(glowOnly ? 0.7 : 0.85) : Color(hex: 0x262A32).opacity(glowOnly ? 0 : 1))
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                        }
+                    }
+                }
+                if i.chip.contains("M5") {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Palette.neural.opacity(glowOnly ? 0 : 0.35))
+                        .frame(height: compact ? 3 : 5)
+                }
+            }
+            .padding(compact ? 3 : 5)
         }
+        .shadow(color: Palette.gpu.opacity(v > 30 ? 0.35 * v / 100 : 0), radius: 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func avgClock(_ m: [Double?]) -> String {
+        let vals = m.compactMap { $0 }
+        guard !vals.isEmpty else { return "" }
+        return " · " + ghz(vals.reduce(0, +) / Double(vals.count))
     }
 
     private func core(_ v: Double, _ mhz: Double?, _ c: Color, tall: Bool) -> some View {
@@ -438,6 +505,18 @@ struct DieView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .shadow(color: c.opacity(v > 60 ? 0.7 : 0), radius: glowOnly ? 10 : 5)
+            if !glowOnly {
+                VStack(spacing: 3) {
+                    RoundedRectangle(cornerRadius: 1).fill(Color.white.opacity(0.10)).frame(height: tall ? 5 : 3)
+                    HStack(spacing: tall ? 5 : 3) {
+                        ForEach(0..<(tall ? 3 : 2), id: \.self) { _ in Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
+                    }
+                    .frame(maxHeight: tall ? 36 : 8)
+                    Spacer(minLength: 0)
+                }
+                .padding(tall ? 5 : 3)
+                .allowsHitTesting(false)
+            }
             if !glowOnly && !compact {
                 VStack(spacing: 1) {
                     Spacer()
@@ -461,12 +540,56 @@ struct DieView: View {
             .background(glowOnly ? Color.clear : Color(hex: 0x1B1F26), in: RoundedRectangle(cornerRadius: 4))
     }
 
-    private func block<C: View>(_ b: ChipBlock, @ViewBuilder _ c: () -> C) -> some View {
-        c()
+    private func block<C: View>(_ b: ChipBlock, caption: String = "", @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !caption.isEmpty && !glowOnly && !compact {
+                Text(caption).font(.system(size: 10, weight: .medium)).foregroundStyle(Color(hex: 0xA7ADB9)).lineLimit(1)
+            }
+            c()
+        }
             .padding(5)
             .overlay(RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(selected == b && !glowOnly ? Color(hex: 0xECEEF2) : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
             .onTapGesture { selected = b }
+    }
+}
+
+/// Dots flowing from unified memory to the busy blocks. Their number follows
+/// the live load; it shows activity, not measured memory bandwidth.
+struct TrafficLayer: View {
+    let values: DieValues
+    let twoDies: Bool
+
+    private struct Route { let from: CGPoint; let to: CGPoint; let color: Color; let count: Int }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            Canvas { gc, size in
+                func avg(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
+                let hi = avg(values.high), lo = avg(values.low), gpu = values.gpu
+                let routes: [Route] = twoDies ? [
+                    Route(from: CGPoint(x: 0.75, y: 0.03), to: CGPoint(x: 0.75, y: 0.45), color: Palette.gpu, count: Int(gpu / 100 * 14)),
+                    Route(from: CGPoint(x: 0.75, y: 0.97), to: CGPoint(x: 0.22, y: 0.42), color: Palette.perf, count: Int(hi / 100 * 10)),
+                    Route(from: CGPoint(x: 0.75, y: 0.97), to: CGPoint(x: 0.22, y: 0.68), color: Palette.eff, count: Int(lo / 100 * 8)),
+                ] : [
+                    Route(from: CGPoint(x: 0.72, y: 0.03), to: CGPoint(x: 0.72, y: 0.42), color: Palette.gpu, count: Int(gpu / 100 * 14)),
+                    Route(from: CGPoint(x: 0.22, y: 0.03), to: CGPoint(x: 0.22, y: 0.42), color: Palette.perf, count: Int(hi / 100 * 10)),
+                    Route(from: CGPoint(x: 0.22, y: 0.97), to: CGPoint(x: 0.22, y: 0.72), color: Palette.eff, count: Int(lo / 100 * 8)),
+                ]
+                for (ri, r) in routes.enumerated() where r.count > 0 {
+                    for k in 0..<r.count {
+                        let seed = Double(ri * 37 + k * 13)
+                        let p = (t * 0.45 + seed / Double(max(1, r.count)) * 0.9).truncatingRemainder(dividingBy: 1)
+                        let jitter = (sin(seed * 1.7) * 0.06)
+                        let x = (r.from.x + (r.to.x - r.from.x) * p + jitter) * size.width
+                        let y = (r.from.y + (r.to.y - r.from.y) * p) * size.height
+                        let fade = sin(p * .pi)
+                        gc.fill(Path(ellipseIn: CGRect(x: x - 2, y: y - 2, width: 4, height: 4)), with: .color(r.color.opacity(0.85 * fade)))
+                    }
+                }
+            }
+        }
     }
 }
