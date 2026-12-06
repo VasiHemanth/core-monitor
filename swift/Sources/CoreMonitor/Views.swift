@@ -94,17 +94,16 @@ struct ContentView: View {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0).frame(maxHeight: .infinity) }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                VStack(spacing: 14) {
-                    CoolingCard()
-                    PowerCard()
-                }
-                .frame(width: 320)
+                CoolingCard()
+                    .frame(width: 320)
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 14) {
                 ProcessList()
                 VStack(spacing: 14) {
+                    PowerCard()
                     PinnedPanel()
                     WhyCard()
                 }
@@ -267,9 +266,9 @@ struct ClusterCard: View {
                                  hue: hue, tall: tall)
                     }
                 }
-                Spacer(minLength: 0)
                 HistoryChart(points: level.index < m.histLevels.count ? m.histLevels[level.index] : [], hue: hue)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -366,7 +365,7 @@ struct HistoryChart: View {
             .chartXScale(domain: (max(0, (points.last?.id ?? 0) - 89))...max(90, points.last?.id ?? 0))
             .chartXAxis(.hidden)
             .chartYAxis { AxisMarks(values: [0, 50, 100]) { _ in AxisGridLine().foregroundStyle(pal.line) } }
-            .frame(height: 64)
+            .frame(minHeight: 48, idealHeight: 48, maxHeight: .infinity)
             HStack(spacing: 12) {
                 legend(hue, "load", dashed: false, pal)
                 Spacer()
