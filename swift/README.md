@@ -1,0 +1,75 @@
+# Core Monitor (Swift)
+
+A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency clusters on Apple Silicon.
+
+```bash
+./build.sh
+open "build/Core Monitor.app"
+```
+
+To keep it, drag `build/Core Monitor.app` into `/Applications`. It's ad-hoc signed, so macOS may ask you to confirm the first time you open it.
+
+## Where the numbers come from
+
+| Reading | Source | Status |
+| --- | --- | --- |
+| Per-core load | `host_processor_info` | Measured |
+| Per-core and cluster clocks | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
+| GPU utilization | IOKit `PerformanceStatistics` | Measured |
+| Busy threads' QoS | `ps -M`, which can read root-owned processes | Measured |
+| Likely cluster | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
+| Pinned apps: cluster split, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
+| Thermal pressure | `com.apple.system.thermalpressurelevel` | Reported by macOS |
+| Total chip power | Not shown | The IOReport energy counters stopped updating in macOS 27 |
+
+IOReport is a private framework. It's loaded at run time, so if Apple changes it, the clock readings disappear and the rest of the app keeps working.
+
+## Pinning, search and cooling
+
+- **Pin** any process from the list (the pin icon) or from the "Why it runs there" card. Pins are kept by name, so they survive the app restarting. For apps you run, the pinned card shows **measured** values from the kernel's per-process counters:
+  - the split of CPU time between Super and efficiency cores
+  - power in watts and total energy
+  - memory, thread count, and instructions per cycle
+
+  For system processes macOS only allows the QoS view.
+- **Search** covers every running process, not only the busiest ones, and matches by name or PID.
+- **Cooling** shows macOS's thermal pressure level and flags throttling. A cluster counts as throttling when it has been over 80% load for at least 20 s and its clock has fallen 10% or more below its early peak.
+- **Settings** (⌘,):
+  - appearance: match macOS (default), light or dark
+  - menu bar style
+  - update interval
+  - list size
+  - load-test length
+  - a "This Mac" page listing the detected hardware and where each number comes from
+
+Everything hardware-specific is detected at launch, so the same build adapts to other Apple Silicon Macs:
+- chip, model, core counts and cluster names
+- clock tables, L2 sizes and GPU cores
+- whether the Mac has a fan
+
+## Tree, inspector, GPU, power
+
+- **List / Tree**: the tree groups processes by app bundle (helpers included), same-name processes into one row, and each process's threads by QoS. Pin an app row to measure the whole app.
+- **Inspector**: double-click any row, or use Inspect. Tabs:
+  - Overview: CPU, power, memory, threads, GPU, disk, IPC, cluster split
+  - Threads: with the names the app gives them
+  - Files and ports: from `lsof`
+  - Energy: watts, energy since the app started, idle wake-ups, and whether it's holding the Mac awake
+  - Sample: macOS's `sample` tool, 3 s
+
+  Quit and Force quit ask first. Measured details, files, samples and quitting work for apps you run; macOS needs admin rights for system processes.
+- **GPU per app**: from the GPU driver's per-client counters, the same source as Activity Monitor's GPU tab. Works for every process.
+- **Power card**: battery charge, time left, power draw on battery, cycle count and health (full-charge vs design capacity), plus the apps holding the Mac or display awake.
+- **Filters**: All, Mine, System, Using GPU, Holding awake.
+
+## Checks from the command line
+
+```bash
+.build/release/CoreMonitor --selftest 5            # prints readings once a second
+PIN=Blender .build/release/CoreMonitor --selftest 5 # also prints pinned-app measurements
+.build/release/CoreMonitor --snapshot /tmp/shots   # renders the window and menu to PNG
+```
+
+## Load test
+
+The Background, Normal and Fill all buttons start busy loops so you can watch where macOS puts the work. Each loop exits on its own after the length set in Settings (60 s by default), even if the app is force-quit.

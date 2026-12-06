@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M5 Core Monitor</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, a live instrument for one Mac
+   IDEA an annotated chip floor plan: the die, its two core clusters, lit by load
+   PICTURE the die map with every core as a tile filling with its live load, plus 60 s strips
+   COLOUR white, ink #0b0b10, signal green #00a862 for load, orange #e8590c past 80%, mist #eafaf2; night #07130d
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT top bar; die map 3fr beside explain + load test 2fr; process table full width; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mute:light-dark(#5b6168,#8fa69a);--line:light-dark(#e3e6e8,#1d3328);--mist:light-dark(#eafaf2,#0d2219);--die:light-dark(#f4f6f5,#0b1b14);--go:#00a862;--hot:#e8590c;--panel:light-dark(#ffffff,#0a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(3vw,16px) 12px;padding-left:max(3vw,16px,86px);border-bottom:1px solid var(--line);app-region:drag}
+.top *{app-region:no-drag}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.spec{color:var(--mute);font-size:14px}
+.status{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.live .dot{background:var(--go);box-shadow:0 0 0 4px color-mix(in srgb,var(--go) 22%,transparent)}
+button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+button.go{background:var(--go);border-color:var(--go);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;padding:20px max(3vw,16px)}
+.die{background:var(--die);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:14px;position:relative}
+.cl h2{font-size:17px;margin:0;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.cl h2 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.l2{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.tiles{display:grid;gap:8px}
+.perf .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eff .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;padding:8px 9px;display:flex;flex-direction:column;justify-content:space-between}
+.perf .tile{height:104px}.eff .tile{height:76px}
+.fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--go) 30%,transparent);border-top:2px solid var(--go);transition:height .6s ease}
+.tile.hot .fill{background:color-mix(in srgb,var(--hot) 30%,transparent);border-color:var(--hot)}
+.tile span{position:relative;font-size:12px;color:var(--mute)}
+.tile b{position:relative;font:700 clamp(18px,2.2vw,26px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.strip{height:40px;margin-top:10px;width:100%;display:block}
+.mem{grid-column:1/-1;font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.card h2{font-size:16px;margin:0 0 6px}
+.why b{font-family:"Space Grotesk",sans-serif}
+.why p{margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.tbl{padding:0 max(3vw,16px) 24px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--mist)}tbody tr.sel{background:color-mix(in srgb,var(--go) 14%,transparent)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.ui{background:#fde3d6;color:#8a2d07}.in{background:#fdecc8;color:#7a4b00}.df{background:#dcebfb;color:#0c447c}.ut{background:#d4f3e5;color:#065238}.bg{background:#e8e8e3;color:#45453f}
+.cbar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:8px;overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--go)}
+.gate{margin:0 max(3vw,16px);padding:12px 16px;border-radius:12px;background:var(--mist);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.gate:empty{display:none}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.die{grid-template-columns:minmax(0,1fr)}.top{padding-left:16px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>M5 core monitor</h1>
+  <span class="spec" id="spec">Apple M5 · 4 Super + 6 efficiency cores · 32 GB unified memory</span>
+  <span class="status" id="status"><i class="dot"></i><span id="stxt">Sample data</span></span>
+</header>
+<div class="gate" id="gate"></div>
+<main>
+  <section class="die" aria-label="Chip floor plan">
+    <div class="cl perf"><h2>Super cluster <small id="pavg">0%</small></h2><div class="l2">16 MB shared L2 · fast, wide cores</div><div class="tiles" id="pt"></div><svg class="strip" id="ps" preserveAspectRatio="none"></svg></div>
+    <div class="cl eff"><h2>Efficiency cluster <small id="eavg">0%</small></h2><div class="l2">6 MB shared L2 · low-power cores</div><div class="tiles" id="et"></div><svg class="strip" id="es" preserveAspectRatio="none"></svg></div>
+    <div class="mem">One thread per core at a time (no SMT). CPU, GPU and Neural Engine share the same unified memory.</div>
+  </section>
+  <aside class="side">
+    <div class="card why" id="why"><h2>Why it runs there</h2><p>Select a process below to see which cluster macOS gives it and why.</p></div>
+    <div class="card">
+      <h2>Load test</h2>
+      <div>Background loops stay on the efficiency cores, even when the Super cores are idle. Normal loops take the Super cores.</div>
+      <div class="row"><button id="bb">3 background loops</button><button id="bf">3 normal loops</button><button id="bk">Stop loops</button></div>
+      <div class="note" id="lnote">Loops stop after 60 s, or when you hide or close the window.</div>
+    </div>
+  </aside>
+</main>
+<section class="tbl">
+  <div class="scroll"><table><thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Busy threads' QoS</th><th>Likely cluster</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="note">Core load is measured. Which cluster a process uses is inferred from the QoS of its busy threads; macOS doesn't expose per-core placement.</div>
+</section>
+<script type="text/plain" id="helper">
+import ctypes, json, subprocess, time
+L = ctypes.CDLL("/usr/lib/libSystem.dylib")
+L.mach_host_self.restype = ctypes.c_uint
+L.vm_deallocate.argtypes = [ctypes.c_uint, ctypes.c_size_t, ctypes.c_size_t]
+TASK = ctypes.c_uint.in_dll(L, "mach_task_self_").value
+def sc(k):
+    try: return subprocess.run(["sysctl", "-n", k], capture_output=True, text=True).stdout.strip()
+    except Exception: return ""
+def ticks():
+    n, cnt = ctypes.c_uint(), ctypes.c_uint()
+    info = ctypes.POINTER(ctypes.c_uint)()
+    L.host_processor_info(L.mach_host_self(), 2, ctypes.byref(n), ctypes.byref(info), ctypes.byref(cnt))
+    out = [[info[i * 4 + j] for j in range(4)] for i in range(n.value)]
+    L.vm_deallocate(TASK, ctypes.cast(info, ctypes.c_void_p).value, cnt.value * 4)
+    return out
+def band(p):
+    return "bg" if p <= 4 else "ut" if p <= 30 else "df" if p <= 36 else "in" if p <= 46 else "ui"
+def procs():
+    out = subprocess.run(["ps", "-axo", "pid=,pri=,pcpu=,comm=", "-r"], capture_output=True, text=True).stdout
+    top = [l.split(None, 3) for l in out.splitlines()[:25]]
+    top = [t for t in top if len(t) == 4]
+    mix = {}
+    th = subprocess.run(["ps", "-M", "-o", "pid=,pri=,pcpu=", "-p", ",".join(t[0] for t in top)], capture_output=True, text=True).stdout
+    for l in th.splitlines()[1:]:
+        p = l.split()
+        if len(p) < 3: continue
+        try: pid, pri, c = p[-3], int(p[-2].rstrip("T")), float(p[-1])
+        except ValueError: continue
+        d = mix.setdefault(pid, {}); b = band(pri); d[b] = round(d.get(b, 0) + c, 1)
+    seen, res = set(), []
+    for pid, pri, c, comm in top:
+        if pid in seen: continue
+        seen.add(pid)
+        res.append({"pid": pid, "name": comm.rsplit("/", 1)[-1], "cpu": float(c), "pri": int(pri.rstrip("T") or 0), "mix": mix.get(pid, {})})
+    return res
+print(json.dumps({"info": {"chip": sc("machdep.cpu.brand_string"), "nperf": int(sc("hw.perflevel0.physicalcpu") or 0), "neff": int(sc("hw.perflevel1.physicalcpu") or 0), "perfname": sc("hw.perflevel0.name") or "Performance", "mem": round(int(sc("hw.memsize") or 0) / 2**30)}}), flush=True)
+prev = ticks()
+while True:
+    time.sleep(1)
+    cur = ticks()
+    loads = []
+    for a, b in zip(prev, cur):
+        d = [(y - x) % 2**32 for x, y in zip(a, b)]
+        tot = sum(d)
+        loads.append(round(100 * (tot - d[2]) / tot, 1) if tot else 0.0)
+    prev = cur
+    try: ps = procs()
+    except Exception: ps = []
+    print(json.dumps({"cpus": loads, "procs": ps}), flush=True)
+</script>
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const BANDS = {
+  ui: ["user-interactive", "UI, compositor and audio threads. Highest priority: they preempt lower classes so scrolling and typing stay smooth."],
+  in: ["user-initiated", "Work you clicked and are waiting on. Prefers Super cores and can preempt lower classes."],
+  df: ["default", "No class was set. Lands on Super cores when free, spills to efficiency cores when not."],
+  ut: ["utility", "Long-running work like builds and exports. Uses any core but yields to work you're waiting on."],
+  bg: ["background", "Kept on efficiency cores even when the Super cores are idle, so it never costs you speed or heat."]
+};
+let info = {chip: "Apple M5", nperf: 4, neff: 6, perfname: "Super", mem: 32};
+const SAMPLE = {cpus: [72.7, 65.7, 53.7, 41.7, 30.9, 23.1, 2.7, 1.8, 3.7, 0.9], procs: [
+  {pid: "399", name: "dasd", cpu: 102.3, mix: {df: 28.1, bg: 74.2}},
+  {pid: "1", name: "launchd", cpu: 26.5, mix: {ut: 21.4, in: 5.1}},
+  {pid: "70224", name: "PerfPowerServices", cpu: 26.3, mix: {bg: 27.2}},
+  {pid: "418", name: "WindowServer", cpu: 22.4, mix: {ui: 18.0, in: 1.4}},
+  {pid: "63515", name: "appstoreagent", cpu: 9.4, mix: {bg: 9.4}},
+  {pid: "36379", name: "Claude Helper", cpu: 6.9, mix: {ui: 6.9}},
+  {pid: "726", name: "Finder", cpu: 0.8, mix: {ut: 0.8}}]};
+const hist = {p: Array(60).fill(0), e: Array(60).fill(0)};
+let sel = null, last = SAMPLE, loops = [], desktop = null, trayOn = false, trayText = "", loopTimer = 0;
+
+function tiles(el, n, label, offset) {
+  el.innerHTML = Array.from({length: n}, (_, i) => `<div class="tile" id="c${offset + i}"><i class="fill" style="height:0"></i><span>${label} ${i} · cpu${offset + i}</span><b>0%</b></div>`).join("");
+}
+function layout() {
+  tiles($("et"), info.neff, "Eff", 0);
+  tiles($("pt"), info.nperf, info.perfname, info.neff);
+  $("spec").textContent = `${info.chip} · ${info.nperf} ${info.perfname} + ${info.neff} efficiency cores · ${info.mem} GB unified memory`;
+}
+function strip(svg, data) {
+  const W = svg.clientWidth || 300, H = svg.clientHeight || 40;
+  const pts = data.map((v, i) => `${(i / (data.length - 1) * W).toFixed(1)},${(H - v / 100 * (H - 2) - 1).toFixed(1)}`).join(" ");
+  svg.innerHTML = `<polygon points="0,${H} ${pts} ${W},${H}" fill="color-mix(in srgb, #00a862 18%, transparent)"/><polyline points="${pts}" fill="none" stroke="#00a862" stroke-width="1.5"/>`;
+}
+const dominant = mix => {
+  const e = Object.entries(mix || {}).filter(([, c]) => c > 0);
+  if (!e.length) return null;
+  e.sort((a, b) => b[1] - a[1]);
+  const tot = e.reduce((s, [, c]) => s + c, 0);
+  return {band: e[0][0], parts: e.map(([b, c]) => `${BANDS[b][0]} ${Math.round(c / tot * 100)}%`), mixed: e.length > 1 && e[1][1] / tot >= 0.2};
+};
+function render(d) {
+  last = d;
+  const c = d.cpus || [];
+  c.forEach((v, i) => {
+    const t = $("c" + i); if (!t) return;
+    t.querySelector(".fill").style.height = v + "%";
+    t.querySelector("b").textContent = Math.round(v) + "%";
+    t.classList.toggle("hot", v > 80);
+  });
+  const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
+  const e = avg(c.slice(0, info.neff)), p = avg(c.slice(info.neff, info.neff + info.nperf));
+  $("pavg").textContent = `avg ${Math.round(p)}%`;
+  $("eavg").textContent = `avg ${Math.round(e)}%`;
+  hist.p.push(p); hist.p.shift(); hist.e.push(e); hist.e.shift();
+  strip($("ps"), hist.p); strip($("es"), hist.e);
+  $("tb").innerHTML = (d.procs || []).map(r => {
+    const dm = dominant(r.mix);
+    const b = dm ? dm.band : "df";
+    return `<tr data-pid="${esc(r.pid)}" class="${r.pid === sel ? "sel" : ""}"><td>${esc(r.name)}</td><td class="n">${esc(r.pid)}</td><td class="n"><span class="cbar"><i style="width:${Math.min(100, r.cpu)}%"></i></span>${r.cpu.toFixed(1)}%</td><td><span class="pill ${b}">${BANDS[b][0]}</span>${dm && dm.mixed ? " +mix" : ""}</td><td>${b === "bg" ? "Efficiency only" : info.perfname + " first"}</td></tr>`;
+  }).join("");
+  explain();
+  const tt = `S ${Math.round(p)}% · E ${Math.round(e)}%`;
+  if (trayOn && tt !== trayText) {
+    trayText = tt;
+    desktop.tray.set({title: tt, toolTip: "Super and efficiency cluster load", click: () => desktop.window.show()}).catch(() => { trayOn = false; });
+  }
+}
+function explain() {
+  const r = (last.procs || []).find(x => x.pid === sel);
+  if (!r) return;
+  const dm = dominant(r.mix), b = dm ? dm.band : "df";
+  $("why").innerHTML = `<h2>Why it runs there</h2><b>${esc(r.name)}</b> <span class="spec">pid ${esc(r.pid)}</span><p><span class="pill ${b}">${BANDS[b][0]}</span> ${dm ? "Busy threads: " + esc(dm.parts.join(", ")) : "Idle right now."}</p><p>${BANDS[b][1]}</p>`;
+}
+$("tb").addEventListener("click", ev => {
+  const tr = ev.target.closest("tr"); if (!tr) return;
+  sel = tr.dataset.pid; render(last);
+});
+new ResizeObserver(() => { strip($("ps"), hist.p); strip($("es"), hist.e); }).observe($("ps"));
+
+function setStatus(live, text) { $("status").classList.toggle("live", live); $("stxt").textContent = text; }
+function startHelper() {
+  const src = $("helper").textContent;
+  const proc = desktop.childProcess.spawn("/usr/bin/python3", ["-u", "-c", src]);
+  let buf = "";
+  setStatus(true, "Live");
+  $("gate").innerHTML = "";
+  proc.stdout.on("data", chunk => {
+    buf += chunk;
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const l of lines) {
+      if (!l.trim()) continue;
+      let m; try { m = JSON.parse(l); } catch { continue; }
+      if (m.info) { info = m.info; layout(); } else render(m);
+    }
+  });
+  proc.on("error", err => { setStatus(false, "Stopped"); $("gate").textContent = "Can't start the data helper: " + err.message; });
+  proc.on("exit", () => setStatus(false, "Stopped"));
+}
+function loopsSpawn(bg) {
+  if (!desktop?.childProcess) { $("lnote").textContent = "Load tests run only in the installed app."; return; }
+  const args = ["-c", "while :; do :; done"];
+  for (let i = 0; i < 3; i++) loops.push(bg ? desktop.childProcess.spawn("/usr/sbin/taskpolicy", ["-b", "/bin/sh", ...args]) : desktop.childProcess.spawn("/bin/sh", args));
+  clearTimeout(loopTimer);
+  loopTimer = setTimeout(loopsStop, 60000);
+  $("lnote").textContent = `${loops.length} loops running for up to 60 s. Watch the ${bg ? "efficiency" : info.perfname} tiles fill.`;
+}
+function loopsStop() {
+  clearTimeout(loopTimer);
+  if (!loops.length) return;
+  loops.forEach(p => p.kill("SIGKILL").catch(() => {}));
+  loops = [];
+  $("lnote").textContent = "Loops stopped.";
+}
+$("bb").onclick = () => loopsSpawn(true);
+$("bf").onclick = () => loopsSpawn(false);
+$("bk").onclick = loopsStop;
+addEventListener("pagehide", loopsStop);
+document.addEventListener("visibilitychange", () => { if (document.hidden) loopsStop(); });
+
+function icon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#07130d"; g.beginPath(); g.roundRect(8, 8, 240, 240, 52); g.fill();
+  g.fillStyle = "#123326"; g.beginPath(); g.roundRect(36, 36, 184, 184, 18); g.fill();
+  g.fillStyle = "#00a862";
+  [[52, 52], [104, 52], [52, 104], [104, 104]].forEach(([x, y]) => { g.beginPath(); g.roundRect(x, y, 44, 44, 7); g.fill(); });
+  g.fillStyle = "#e8590c";
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.roundRect(160 + (i % 2) * 24, 52 + Math.floor(i / 2) * 32, 18, 26, 4); g.fill(); }
+  g.fillStyle = "#2f5c48"; g.fillRect(52, 164, 152, 40);
+  return c.toDataURL("image/png");
+}
+
+layout();
+render(SAMPLE);
+sel = "399"; render(SAMPLE);
+
+desktop = await claude.use("desktop");
+if (!desktop?.childProcess) {
+  setStatus(false, "Sample data");
+  const st = await desktop?.install?.state().catch(() => "unavailable");
+  const gate = $("gate");
+  const open = st === "installed" && desktop.install.open;
+  gate.innerHTML = `<span>${open ? "The app is installed. Open it for live data from your Mac." : st === "available" ? "Showing a sample based on this Mac. Install it as an app to watch your cores live." : "Showing a sample based on this Mac. Live data works in the desktop app: open this page in the Claude desktop app and choose Install as app."}</span>`;
+  if (open || st === "available") {
+    const b = document.createElement("button"); b.className = "go";
+    b.textContent = open ? "Open app" : "Install as app";
+    b.onclick = () => desktop.install[open ? "open" : "request"]().catch(console.error);
+    gate.appendChild(b);
+  }
+} else {
+  desktop.app.dock.setIcon(icon()).catch(() => {});
+  const so = await desktop.window.setOptions({titleBarStyle: "hiddenInset", dragHeight: 36, width: 1120, height: 820, minWidth: 420}).catch(() => null);
+  if (so?.reloading) throw new Error("reloading");
+  const st = await desktop.permissions.state().catch(() => ({}));
+  trayOn = st["menu-bar"] === "granted";
+  if (st["full-access"] === "granted") startHelper();
+  else {
+    setStatus(false, "Waiting for access");
+    const gate = $("gate");
+    gate.innerHTML = `<span>To read core load and process threads, the app runs <code>/usr/bin/python3</code> and <code>ps</code> on your Mac. It doesn't change any files.</span>`;
+    const b = document.createElement("button"); b.className = "go"; b.textContent = "Start monitoring";
+    b.onclick = async () => {
+      const r = await desktop.permissions.request(["full-access", "menu-bar"]).catch(() => ({}));
+      trayOn = r["menu-bar"] === "granted";
+      if (r["full-access"] === "granted") startHelper();
+      else {
+        gate.querySelector("span").textContent = "Full access wasn't granted, so live data is off. Turn it on in the app's permissions.";
+        b.textContent = "Open permissions"; b.onclick = () => desktop.permissions.manage().catch(() => {});
+      }
+    };
+    gate.appendChild(b);
+  }
+}
+}
+</script>
+</body>
+</html>
