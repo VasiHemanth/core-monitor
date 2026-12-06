@@ -21,11 +21,10 @@ if args.contains("--chip3d-snapshot") {
         fputs("Usage: --chip3d-snapshot <directory> [--seconds N] [--spreader]\n", stderr)
         exit(2)
     }
-    _ = NSApplication.shared
     do {
         try MainActor.assumeIsolated {
-            let output = try Chip3DSnapshot.write(to: dir, seconds: Int(arg(after: "--seconds") ?? "") ?? 3,
-                                     showSpreader: args.contains("--spreader"))
+            let seconds = Int(arg(after: "--seconds") ?? "") ?? 3
+            let output = try Chip3DSnapshot.write(to: dir, seconds: seconds, showSpreader: args.contains("--spreader"))
             print("wrote \(output.path)")
         }
     } catch {
