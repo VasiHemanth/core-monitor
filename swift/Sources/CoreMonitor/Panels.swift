@@ -86,9 +86,13 @@ struct PowerCard: View {
                         Text(batteryLine(b)).font(.system(size: 12)).foregroundStyle(pal.mute)
                         Spacer()
                     }
-                    Text([b.cycles.map { "\($0) cycles" }, b.healthPercent.map { "health \($0)%" },
-                          b.fullMAh.flatMap { f in b.designMAh.map { "\(f) of \($0) mAh" } }].compactMap { $0 }.joined(separator: " · "))
+                    Text([b.healthPercent.map { "Maximum capacity \($0)%" } ?? b.rawPercent.map { "Estimated capacity \($0)%" },
+                          b.condition, b.cycles.map { "\($0) cycles" }].compactMap { $0 }.joined(separator: " · "))
                         .font(.system(size: 11)).foregroundStyle(pal.mute)
+                    if let f = b.fullMAh, let d = b.designMAh {
+                        Text("Holds \(f) of \(d) mAh at full charge right now. macOS's maximum capacity uses its own battery model, so it reads higher.")
+                            .font(.system(size: 10.5)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Divider().overlay(pal.line)
                 Text(m.snap.awake.isEmpty ? "Nothing is holding your Mac awake." : "Holding your Mac awake")

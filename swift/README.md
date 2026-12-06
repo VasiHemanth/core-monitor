@@ -59,7 +59,7 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 
   Quit and Force quit ask first. Measured details, files, samples and quitting work for apps you run; macOS needs admin rights for system processes.
 - **GPU per app**: from the GPU driver's per-client counters, the same source as Activity Monitor's GPU tab. Works for every process.
-- **Power card**: battery charge, time left, power draw on battery, cycle count and health (full-charge vs design capacity), plus the apps holding the Mac or display awake.
+- **Power card**: battery charge, time left, power draw on battery, cycle count, and health as macOS reports it (System Information's maximum capacity and condition), with the raw full-charge vs design capacity as detail, plus the apps holding the Mac or display awake.
 - **Filters**: All, Mine, System, Using GPU, Holding awake.
 
 ## Chip view and GPU details

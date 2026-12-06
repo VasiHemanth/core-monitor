@@ -80,6 +80,22 @@ func awakeHolds(names: [Int32: String]) -> [AwakeHold] {
 
 // MARK: - Battery
 
+/// Apple's own battery health ("Maximum Capacity" and condition), as System
+/// Information reports it. macOS computes this from its battery model; it isn't
+/// in the battery's public registers, so we ask system_profiler (about 0.1 s).
+func appleBatteryHealth() -> (percent: Int?, condition: String?) {
+    let out = run("/usr/sbin/system_profiler", ["SPPowerDataType", "-json"])
+    guard let data = out.data(using: .utf8),
+          let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let items = root["SPPowerDataType"] as? [[String: Any]] else { return (nil, nil) }
+    for item in items {
+        guard let h = item["sppower_battery_health_info"] as? [String: Any] else { continue }
+        let pct = (h["sppower_battery_health_maximum_capacity"] as? String).flatMap { Int($0.trimmingCharacters(in: CharacterSet(charactersIn: "% "))) }
+        return (pct, h["sppower_battery_health"] as? String)
+    }
+    return (nil, nil)
+}
+
 struct BatteryInfo {
     var percent: Int
     var charging: Bool
@@ -87,7 +103,9 @@ struct BatteryInfo {
     var minutesLeft: Int?       // to empty, or to full while charging
     var watts: Double?          // positive while discharging
     var cycles: Int?
-    var healthPercent: Int?     // full-charge capacity against design capacity
+    var healthPercent: Int?     // Apple's "Maximum Capacity", as System Information shows it
+    var condition: String?      // Apple's condition, e.g. "Good"
+    var rawPercent: Int?        // full-charge capacity against design capacity, from the battery's own registers
     var designMAh: Int?
     var fullMAh: Int?
 }
@@ -120,7 +138,7 @@ func readBattery() -> BatteryInfo? {
             if let bd = p["BatteryData"] as? [String: Any] {
                 b.designMAh = bd["DesignCapacity"] as? Int
                 b.fullMAh = (bd["FullChargeCapacity"] as? Int) ?? (bd["NominalChargeCapacity"] as? Int)
-                if let d = b.designMAh, let f = b.fullMAh, d > 0 { b.healthPercent = min(100, Int((Double(f) / Double(d) * 100).rounded())) }
+                if let d = b.designMAh, let f = b.fullMAh, d > 0 { b.rawPercent = min(100, Int((Double(f) / Double(d) * 100).rounded())) }
             }
         }
     }

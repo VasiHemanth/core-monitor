@@ -408,7 +408,8 @@ final class Sampler {
     private let clocks: ClockReader?
     private let meter = PidMeter()
     private let gpuReader = GPUReader()
-    private var batteryTick = 0
+    private var appleHealth: (percent: Int?, condition: String?) = (nil, nil)
+    private var appleHealthAt = Date.distantPast
     private let thermal = ThermalReader()
     private let lock = NSLock()
     private var pins: [String] = []
@@ -517,6 +518,11 @@ final class Sampler {
         for r in s.procs { names[r.pid] = r.name }
         s.awake = awakeHolds(names: names)
         s.battery = readBattery()
+        if s.battery != nil {
+            if Date().timeIntervalSince(appleHealthAt) > 600 { appleHealth = appleBatteryHealth(); appleHealthAt = Date() }
+            s.battery?.healthPercent = appleHealth.percent
+            s.battery?.condition = appleHealth.condition
+        }
 
         lock.lock()
         s.focus = zip(pins, pinParsed).map { key, p in focusStats(key: key, isApp: p.isApp, name: p.name, s: s, stats: stats, threads: threads) }
