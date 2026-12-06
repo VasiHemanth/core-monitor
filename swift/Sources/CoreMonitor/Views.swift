@@ -360,10 +360,6 @@ struct HistoryChart: View {
                         .foregroundStyle(hue)
                         .lineStyle(StrokeStyle(lineWidth: 1.5))
                         .interpolationMethod(.monotone)
-                    LineMark(x: .value("t", p.id), y: .value("Clock", p.clock), series: .value("s", "clock"))
-                        .foregroundStyle(pal.ink.opacity(0.55))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .interpolationMethod(.monotone)
                 }
             }
             .chartYScale(domain: 0...100)
@@ -373,7 +369,6 @@ struct HistoryChart: View {
             .frame(height: 64)
             HStack(spacing: 12) {
                 legend(hue, "load", dashed: false, pal)
-                legend(pal.ink.opacity(0.55), "clock, % of top", dashed: true, pal)
                 Spacer()
                 Text("last 90 s").font(.system(size: 11)).foregroundStyle(pal.mute)
             }
