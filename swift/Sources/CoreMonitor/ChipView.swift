@@ -64,10 +64,6 @@ struct ChipWindow: View {
     @State private var selected: ChipBlock? = .level(0)
     @State private var preview = ProcessInfo.processInfo.environment["CHIPSIM"] ?? ""   // a catalog chip name, or "" for this Mac
     @State private var highlight = ProcessInfo.processInfo.environment["CHIPPIN"] ?? ""   // a pin key, or "" for the whole Mac
-    @State private var tiltX = 52.0
-    @State private var tiltZ = -28.0
-    @State private var explode = 46.0
-    @State private var dragStart: CGSize?
 
     var body: some View {
         let pal = Palette(scheme)
@@ -100,9 +96,8 @@ struct ChipWindow: View {
             HStack(alignment: .top, spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(pal.well.opacity(0.5))
-                    if mode == "3d" { exploded(pal) } else { packageView(values).padding(18) }
+                    if mode == "3d" { Chip3DView(values: values, selected: $selected) } else { packageView(values).padding(18) }
                 }
-                .overlay(alignment: .bottomLeading) { if mode == "3d" { controls3D(pal) } }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 side(pal).frame(width: 300)
@@ -169,44 +164,6 @@ struct ChipWindow: View {
         } else {
             DieView(values: v, selected: $selected)
         }
-    }
-
-    private func exploded(_ pal: Palette) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.35)).frame(width: 560, height: 400)
-                .offset(y: explode * 1.6).blur(radius: 6)
-            RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x23272F)).frame(width: 560, height: 400)
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0x3A404C)))
-                .offset(y: explode)
-            DieView(values: values.half(0, of: values.spec?.packages ?? 1), selected: $selected, compact: true)
-                .frame(width: 520, height: 360)
-            DieView(values: values.half(0, of: values.spec?.packages ?? 1), selected: .constant(nil), compact: true, glowOnly: true)
-                .frame(width: 520, height: 360)
-                .offset(y: -explode)
-                .allowsHitTesting(false)
-        }
-        .rotation3DEffect(.degrees(tiltX), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
-        .rotationEffect(.degrees(tiltZ))
-        .scaleEffect(0.86)
-        .gesture(DragGesture()
-            .onChanged { g in
-                let start = dragStart ?? CGSize(width: tiltZ, height: tiltX)
-                dragStart = start
-                tiltZ = start.width + g.translation.width / 4
-                tiltX = min(75, max(0, start.height - g.translation.height / 4))
-            }
-            .onEnded { _ in dragStart = nil })
-    }
-
-    private func controls3D(_ pal: Palette) -> some View {
-            HStack(spacing: 10) {
-                Text("Layers").font(.system(size: 11)).foregroundStyle(pal.mute)
-                Slider(value: $explode, in: 0...90).frame(width: 140)
-                Button("Reset") { withAnimation(.easeInOut(duration: 0.5)) { tiltX = 52; tiltZ = -28; explode = 46 } }
-                    .buttonStyle(Pill(tint: pal.mute))
-                Text("Drag to rotate").font(.system(size: 11)).foregroundStyle(pal.mute)
-            }
-            .padding(14)
     }
 
     // MARK: Side panel
