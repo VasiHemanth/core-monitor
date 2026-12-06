@@ -83,27 +83,19 @@ struct ContentView: View {
         let pal = Palette(scheme)
         VStack(alignment: .leading, spacing: 14) {
             header(pal)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Right now").font(.system(size: 12)).foregroundStyle(pal.mute)
-                Text(m.insight.title).font(.system(size: 13, weight: .semibold))
-                Text(m.insight.body).font(.system(size: 12)).foregroundStyle(pal.mute).lineLimit(1).truncationMode(.tail).help(m.insight.body)
-            }
-            .padding(.top, -4)
             HStack(alignment: .top, spacing: 14) {
+                ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0) }
                 VStack(spacing: 14) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0).frame(maxHeight: .infinity) }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                    InsightCard()
+                    CoolingCard()
+                    PowerCard()
                 }
-                CoolingCard()
-                    .frame(width: 320)
+                .frame(width: 320)
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 14) {
                 ProcessList()
                 VStack(spacing: 14) {
-                    PowerCard()
                     PinnedPanel()
                     WhyCard()
                 }
@@ -159,70 +151,6 @@ struct ContentView: View {
     }
 }
 
-/// One graph for the CPU: a line per core type, showing load or clock.
-struct CPUHistoryChart: View {
-    @Binding var showClock: Bool
-    var height: CGFloat = 120
-    @EnvironmentObject var m: Monitor
-    @Environment(\.colorScheme) private var scheme
-
-    private struct Pt: Identifiable { let id: String; let t: Int; let v: Double; let level: String }
-
-    var body: some View {
-        let pal = Palette(scheme)
-        let levels = m.info.levels
-        let pts: [Pt] = levels.flatMap { l -> [Pt] in
-            let h = l.index < m.histLevels.count ? m.histLevels[l.index] : []
-            return h.map { Pt(id: "\(l.index)-\($0.id)", t: $0.id, v: showClock ? $0.clock : $0.load, level: l.name) }
-        }
-        let last = m.histLevels.first?.last?.id ?? 0
-        VStack(alignment: .leading, spacing: 6) {
-            Chart(pts) { p in
-                LineMark(x: .value("t", p.t), y: .value(showClock ? "Clock" : "Load", p.v), series: .value("Core type", p.level))
-                    .foregroundStyle(by: .value("Core type", p.level))
-                    .lineStyle(StrokeStyle(lineWidth: 1.8))
-                    .interpolationMethod(.monotone)
-            }
-            .chartForegroundStyleScale(domain: levels.map(\.name), range: levels.map { Palette.level($0) })
-            .chartLegend(.hidden)
-            .chartYScale(domain: 0...100)
-            .chartXScale(domain: max(0, last - 89)...max(90, last))
-            .chartXAxis(.hidden)
-            .chartYAxis { AxisMarks(values: [0, 50, 100]) { v in
-                AxisGridLine().foregroundStyle(pal.line)
-                AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%").font(.system(size: 9)).foregroundStyle(pal.mute) }
-            } }
-            .frame(height: height)
-            HStack(spacing: 12) {
-                ForEach(levels, id: \.index) { l in
-                    HStack(spacing: 5) {
-                        Capsule().fill(Palette.level(l)).frame(width: 14, height: 3)
-                        Text(l.name).font(.system(size: 11)).foregroundStyle(pal.mute)
-                    }
-                }
-                Spacer()
-                HStack(spacing: 2) {
-                    seg("Load", !showClock, pal) { showClock = false }
-                    seg("Clock", showClock, pal) { showClock = true }
-                }
-                .padding(2)
-                .background(pal.well, in: RoundedRectangle(cornerRadius: 7))
-                Text(showClock ? "% of top clock · last 90 s" : "last 90 s").font(.system(size: 11)).foregroundStyle(pal.mute)
-            }
-        }
-    }
-
-    private func seg(_ t: String, _ on: Bool, _ pal: Palette, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Text(t).font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 9).padding(.vertical, 3)
-                .foregroundStyle(on ? pal.ink : pal.mute)
-                .background(on ? pal.card : .clear, in: RoundedRectangle(cornerRadius: 5))
-        }
-        .buttonStyle(.plain).focusEffectDisabled()
-    }
-}
-
 // MARK: - Cluster card
 
 struct ClusterCard: View {
@@ -267,9 +195,11 @@ struct ClusterCard: View {
                     }
                 }
                 HistoryChart(points: level.index < m.histLevels.count ? m.histLevels[level.index] : [], hue: hue)
+                    .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
+        .frame(maxHeight: .infinity)
     }
 }
 
@@ -337,7 +267,7 @@ struct CoreTile: View {
             }
             .padding(8)
         }
-        .frame(height: tall ? 84 : 66)
+        .frame(height: tall ? 104 : 82)
         .animation(RenderMode.snapshot ? nil : .easeOut(duration: 0.5), value: load)
     }
 }
@@ -365,7 +295,7 @@ struct HistoryChart: View {
             .chartXScale(domain: (max(0, (points.last?.id ?? 0) - 89))...max(90, points.last?.id ?? 0))
             .chartXAxis(.hidden)
             .chartYAxis { AxisMarks(values: [0, 50, 100]) { _ in AxisGridLine().foregroundStyle(pal.line) } }
-            .frame(minHeight: 48, idealHeight: 48, maxHeight: .infinity)
+            .frame(minHeight: 64, maxHeight: 220)
             HStack(spacing: 12) {
                 legend(hue, "load", dashed: false, pal)
                 Spacer()

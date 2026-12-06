@@ -625,14 +625,14 @@ struct DieView: View {
         let lanes = 12
         let lit = Int((v / 100 * Double(lanes)).rounded())
         return ZStack {
-            RoundedRectangle(cornerRadius: 4).fill(glowOnly ? Color.clear : Color(hex: 0x1A1D23))
-            RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.gpu.opacity(glowOnly ? 0 : 0.18 + 0.5 * v / 100), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 4).fill(glowOnly ? Color.clear : Color.white.opacity(0.035))
+            RoundedRectangle(cornerRadius: 4).strokeBorder(Color.white.opacity(glowOnly ? 0 : 0.16 + 0.2 * v / 100), lineWidth: 1)
             VStack(spacing: 3) {
                 HStack {
                     Text(glowOnly || dense || values.gpuCores > 40 ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Color(hex: 0x8C93A1))
                     Spacer()
-                    RoundedRectangle(cornerRadius: 1).fill(Palette.gpu.opacity(glowOnly ? 0 : 0.25 + 0.5 * v / 100)).frame(width: 7, height: 7)
+                    RoundedRectangle(cornerRadius: 1).strokeBorder(Color.white.opacity(glowOnly ? 0 : 0.3), lineWidth: 1).frame(width: 7, height: 7)
                 }
                 VStack(spacing: 2) {
                     ForEach(0..<lanes / 3, id: \.self) { row in
@@ -641,7 +641,8 @@ struct DieView: View {
                                 let l = row * 3 + col
                                 let on = (l + phase + index * 5) % lanes < lit
                                 RoundedRectangle(cornerRadius: 1.5)
-                                    .fill(on ? Palette.gpu.opacity(glowOnly ? 0.7 : 0.85) : Color(hex: 0x262A32).opacity(glowOnly ? 0 : 1))
+                                    .fill(on ? Palette.gpu.opacity(glowOnly ? 0.5 : 0.3) : Color.white.opacity(glowOnly ? 0 : 0.025))
+                                    .overlay(RoundedRectangle(cornerRadius: 1.5).strokeBorder(Color.white.opacity(glowOnly ? 0 : on ? 0.45 : 0.1), lineWidth: 0.8))
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                         }
@@ -649,13 +650,14 @@ struct DieView: View {
                 }
                 if values.spec?.gpuNeuralAccelerators ?? i.chip.contains("M5") {
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(Palette.neural.opacity(glowOnly ? 0 : 0.35))
+                        .fill(Palette.neural.opacity(glowOnly ? 0 : 0.22))
+                        .overlay(RoundedRectangle(cornerRadius: 1.5).strokeBorder(Palette.neural.opacity(glowOnly ? 0 : 0.5), lineWidth: 0.8))
                         .frame(height: compact ? 3 : 5)
                 }
             }
             .padding(compact ? 3 : 5)
         }
-        .shadow(color: Palette.gpu.opacity(v > 30 ? 0.35 * v / 100 : 0), radius: 8)
+        .shadow(color: Color.white.opacity(v > 30 ? 0.12 * v / 100 : 0), radius: 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -688,7 +690,43 @@ struct DieView: View {
         return " · " + ghz(vals.reduce(0, +) / Double(vals.count))
     }
 
-    private func core(_ v: Double, _ mhz: Double?, _ c: Color, shape sh: CoreShape) -> some View {
+    @ViewBuilder private func core(_ v: Double, _ mhz: Double?, _ c: Color, shape sh: CoreShape) -> some View {
+        if sh == .small { smallCore(v, mhz, c) } else { stackedCore(v, mhz, c, shape: sh) }
+    }
+
+    /// Efficiency cores are small, wide blocks, so their load fills from the left
+    /// and the numbers sit in a row beside the core's inner square.
+    private func smallCore(_ v: Double, _ mhz: Double?, _ c: Color) -> some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 3).fill(glowOnly ? Color.clear : Color(hex: 0x1F232B))
+            GeometryReader { g in
+                Rectangle().fill(c.opacity(glowOnly ? 0.55 * v / 100 : 0.22 + 0.5 * v / 100))
+                    .frame(width: g.size.width * min(1, v / 100))
+                    .overlay(alignment: .trailing) { Rectangle().fill(c).frame(width: glowOnly || v < 1 ? 0 : 1.5) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 3))
+            .shadow(color: c.opacity(v > 60 ? 0.7 : 0), radius: glowOnly ? 10 : 5)
+            if !glowOnly {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 1).strokeBorder(Color.white.opacity(0.14), lineWidth: 1).frame(width: 9, height: 7)
+                    Spacer(minLength: 2)
+                    if !compact && !dense {
+                        Text("\(Int(v.rounded()))%").font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                            .foregroundStyle(Color(hex: 0xECEEF2))
+                        if let mhz {
+                            Text(String(format: "%.2f GHz", mhz / 1000)).font(.system(size: 9)).monospacedDigit()
+                                .foregroundStyle(Color(hex: 0xC5CAD3))
+                        }
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 6)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: dense ? 8 : 18, maxHeight: .infinity)
+    }
+
+    private func stackedCore(_ v: Double, _ mhz: Double?, _ c: Color, shape sh: CoreShape) -> some View {
         let tall = sh == .tall
         return ZStack(alignment: .bottom) {
             RoundedRectangle(cornerRadius: sh == .small ? 3 : 4).fill(glowOnly ? Color.clear : Color(hex: 0x1F232B))
