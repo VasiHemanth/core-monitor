@@ -84,9 +84,14 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             header(pal)
             HStack(alignment: .top, spacing: 14) {
-                CPUCard()
                 VStack(spacing: 14) {
-                    InsightCard()
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0).frame(maxHeight: .infinity) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    CPUStrip()
+                }
+                VStack(spacing: 14) {
                     CoolingCard()
                     PowerCard()
                 }
@@ -151,78 +156,26 @@ struct ContentView: View {
     }
 }
 
-// MARK: - CPU card
+// MARK: - CPU graph strip
 
-/// The whole CPU in one card, the way Apple describes it ("10-core CPU with
-/// 4 performance cores and 6 efficiency cores"): a section per core type, side
-/// by side, and one graph with a line per core type.
-struct CPUCard: View {
+/// One slim graph for the whole CPU, under the core-type cards, with the
+/// "Right now" explanation as its header line.
+struct CPUStrip: View {
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
     @State private var showClock = false
 
-    private var totalLoad: Double {
-        let ids = m.info.levels.flatMap { Array($0.cpuIDs) }.filter { $0 < m.snap.loads.count }
-        return ids.isEmpty ? 0 : ids.map { m.snap.loads[$0] }.reduce(0, +) / Double(ids.count)
-    }
-
     var body: some View {
         let pal = Palette(scheme)
-        Card(fill: true) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("CPU · \(m.info.cpuCores) cores").font(.system(size: 17, weight: .semibold))
-                        HStack(spacing: 10) {
-                            ForEach(m.info.levels, id: \.index) { l in
-                                HStack(spacing: 5) {
-                                    RoundedRectangle(cornerRadius: 2).fill(Palette.level(l)).frame(width: 8, height: 8)
-                                    Text("\(l.cores) \(l.name)").font(.system(size: 12)).foregroundStyle(pal.mute)
-                                }
-                            }
-                        }
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text("\(Int(totalLoad.rounded()))%").font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                        Text("all cores").font(.system(size: 11)).foregroundStyle(pal.mute)
-                    }
+        let i = m.insight
+        Card(padding: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(i.title).font(.system(size: 13, weight: .semibold))
+                    Text(i.body).font(.system(size: 12)).foregroundStyle(pal.mute).lineLimit(1).truncationMode(.tail)
+                        .help(i.body)
                 }
-                HStack(alignment: .top, spacing: 16) {
-                    ForEach(m.info.levels, id: \.index) { l in
-                        levelSection(l, pal)
-                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
-                    }
-                }
-                CPUHistoryChart(showClock: $showClock)
-                    .frame(maxHeight: .infinity)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-        }
-        .frame(maxHeight: .infinity)
-    }
-
-    private func levelSection(_ l: CoreLevel, _ pal: Palette) -> some View {
-        let hue = Palette.level(l)
-        let ids = Array(m.ids(level: l.index))
-        let tall = l.index == 0
-        let short = l.isEfficiency ? "Eff" : l.index == 0 ? l.name : String(l.name.prefix(4))
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(l.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(hue)
-                Text([l.clusters > 1 ? "\(l.clusters) clusters" : nil, l.l2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · "))
-                    .font(.system(size: 11)).foregroundStyle(pal.mute)
-                Spacer()
-                Text("\(Int(m.load(level: l.index).rounded()))%").font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit()
-            }
-            ClockGauge(level: l)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: tall ? min(2, max(1, ids.count)) : 3), spacing: 6) {
-                ForEach(Array(ids.enumerated()), id: \.element) { n, id in
-                    CoreTile(label: "\(short) \(n)", cpu: id,
-                             load: id < m.snap.loads.count ? m.snap.loads[id] : 0,
-                             mhz: id < m.snap.coreMHz.count ? m.snap.coreMHz[id] : nil,
-                             hue: hue, tall: tall)
-                }
+                CPUHistoryChart(showClock: $showClock, height: 78)
             }
         }
     }
@@ -231,6 +184,7 @@ struct CPUCard: View {
 /// One graph for the CPU: a line per core type, showing load or clock.
 struct CPUHistoryChart: View {
     @Binding var showClock: Bool
+    var height: CGFloat = 120
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
 
@@ -260,7 +214,7 @@ struct CPUHistoryChart: View {
                 AxisGridLine().foregroundStyle(pal.line)
                 AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%").font(.system(size: 9)).foregroundStyle(pal.mute) }
             } }
-            .frame(minHeight: 70, maxHeight: 220)
+            .frame(height: height)
             HStack(spacing: 12) {
                 ForEach(levels, id: \.index) { l in
                     HStack(spacing: 5) {
@@ -334,12 +288,8 @@ struct ClusterCard: View {
                                  hue: hue, tall: tall)
                     }
                 }
-                HistoryChart(points: level.index < m.histLevels.count ? m.histLevels[level.index] : [], hue: hue)
-                    .frame(maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(maxHeight: .infinity)
     }
 }
 
@@ -407,7 +357,7 @@ struct CoreTile: View {
             }
             .padding(8)
         }
-        .frame(height: tall ? 104 : 82)
+        .frame(height: tall ? 84 : 66)
         .animation(RenderMode.snapshot ? nil : .easeOut(duration: 0.5), value: load)
     }
 }
