@@ -345,7 +345,7 @@ footer a:hover{color:var(--ink)}
       <div class="shot2">
         <div class="frame2">
           <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Inspector</span></div>
-          <img id="caseInsp" src="img/insp-blender.jpg" alt="Inspector overview for a Blender render: 325% CPU, 2.5 W, 3.9 GB, 32 busy threads, 17.6% GPU, IPC 3.07, 32% Super and 68% Efficiency">
+          <img id="caseInsp" src="img/insp-blender.jpg" alt="Inspector overview for a Blender render: 551% CPU, 7.55 W, 3.7 GB, 31 busy threads, IPC 3.06, 29% Super and 71% Efficiency">
         </div>
       </div>
       <div class="side">
@@ -367,10 +367,10 @@ footer a:hover{color:var(--ink)}
     <div class="during reveal">
       <div class="dtxt">
         <div class="kicker" style="color:var(--eff)">During the render</div>
-        <h3>See your Mac pace itself under heat.</h3>
-        <p>Half a minute into a Cycles render on a MacBook Air, thermal pressure reached Heavy. macOS held the Super cores near 1.4 GHz, well under their 4.46 GHz peak, while the efficiency cores kept running at 2.2 GHz and took most of the work. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks and when it starts to give ground.</p>
+        <h3>See your Mac pace itself under load.</h3>
+        <p>During a Cycles render on a MacBook Air, every Super core sat at 96% and macOS held them at 2.63 GHz, well under their 4.46 GHz single-core peak, to stay within the power budget. The rest of the work spilled onto the efficiency cores at 2.8 GHz while the chip reached 84°C. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks and when it starts to give ground.</p>
       </div>
-      <img src="img/clusters-blender.jpg" alt="Super cores at 78% load and 1.38 GHz, efficiency cores at 85% and 2.22 GHz, during a Blender render">
+      <img src="img/clusters-blender.jpg" alt="Super cores at 96% load and 2.63 GHz, efficiency cores at 90% and 2.80 GHz, during a Blender render">
     </div>
   </div>
 </section>
@@ -588,25 +588,25 @@ if (!reduce) setInterval(step, 700); else { for (let k = 0; k < 6; k++) step(); 
 const cases = {
   blender: {
     insp: "img/insp-blender.jpg", pin: "img/pin-blender.jpg",
-    inspAlt: "Inspector overview for a Blender render: 325% CPU, 2.5 W, 3.9 GB, 32 busy threads, 17.6% GPU, IPC 3.07, 32% Super and 68% Efficiency",
+    inspAlt: "Inspector overview for a Blender render: 551% CPU, 7.55 W, 3.7 GB, 31 busy threads, IPC 3.06, 29% Super and 71% Efficiency",
     pinAlt: "Pinned Blender card: split across core types, power, energy, IPC and threads inside",
     list: [
-      "<b>325% CPU across 32 busy threads</b>, plus <b>17.6% of the GPU</b>.",
-      "Its threads run at <b>Utility QoS</b>, so macOS put <b>68% of its CPU time on efficiency cores</b>.",
-      "<b>3.9 GB</b> memory footprint and <b>3.07 instructions per cycle</b>.",
-      "<b>2.5 W</b> of CPU power, measured by the kernel for Blender alone.",
+      "<b>551% CPU across 31 busy threads</b>: more than five cores' worth of work.",
+      "With every Super core full, macOS spilled <b>71% of its CPU time onto efficiency cores</b>.",
+      "<b>3.7 GB</b> memory footprint and <b>3.06 instructions per cycle</b>.",
+      "<b>7.55 W</b> of CPU power, measured by the kernel for Blender alone.",
     ],
-    cap: "Captured on a MacBook Air (M5, 32 GB) during a Blender 5.1 Cycles render on the GPU.",
+    cap: "Captured on a MacBook Air (M5, 32 GB) during a Blender 5.1 Cycles render.",
   },
   llm: {
     insp: "img/insp-llm.jpg", pin: "img/pin-llm.jpg",
-    inspAlt: "Inspector overview for the Ollama model runner: 20.9 GB memory, 105 MB/s disk read, 23 threads, IPC 1.84, 99% Super",
-    pinAlt: "Pinned Ollama card: 3 processes, 53 threads, 20.9 GB, 99% Super cores",
+    inspAlt: "Inspector overview for the Ollama model runner: 90% of the GPU, 21.2 GB memory, 48% CPU, 0.10 W, all on efficiency cores",
+    pinAlt: "Pinned Ollama card: 3 processes, 56 threads, 21.2 GB, 90% of CPU time on efficiency cores",
     list: [
-      "<b>20.9 GB</b> memory footprint for the model, so you know how much of your RAM is left.",
-      "<b>105 MB/s</b> disk reads while the weights stream in.",
-      "<b>99% of CPU time on Super cores</b>: its threads ask for user-initiated QoS.",
-      "<b>2.21 W</b> of CPU power and <b>1.84 instructions per cycle</b>, measured.",
+      "<b>90% of the whole GPU</b> while it generates: the model runs on the GPU.",
+      "<b>21.2 GB</b> memory footprint, so you know how much of your RAM is left.",
+      "The CPU side is light: <b>48% CPU</b>, almost all of it on <b>efficiency cores</b>.",
+      "Only <b>0.10 W</b> of CPU power. The heavy lifting shows up as GPU time instead.",
     ],
     cap: "Captured on a MacBook Air (M5, 32 GB) while inkling-2-mini generated text in Ollama.",
   },
