@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Core Monitor: see which cores your Mac apps run on (Apple silicon)</title>
+<title>Coresor: see which cores your Mac apps run on (Apple silicon)</title>
 <meta name="description" content="Free, native macOS app for Apple silicon Macs. See which cores macOS runs each app on and why, live per-core clocks, GPU use per app, measured power and energy, temperatures and throttling. M1 to M6.">
-<link rel="canonical" href="https://vasihemanth.github.io/core-monitor/">
+<link rel="canonical" href="https://coresor.com/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#08090c">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Core Monitor">
-<meta property="og:url" content="https://vasihemanth.github.io/core-monitor/">
-<meta property="og:title" content="Core Monitor: see where every thread runs on your Mac">
+<meta property="og:site_name" content="Coresor">
+<meta property="og:url" content="https://coresor.com/">
+<meta property="og:title" content="Coresor: see where every thread runs on your Mac">
 <meta property="og:description" content="A free, native macOS app for Apple silicon. See which cores each app runs on, live clocks, GPU per app, measured power, and when heat holds your Mac back.">
-<meta property="og:image" content="https://vasihemanth.github.io/core-monitor/img/og.png">
+<meta property="og:image" content="https://coresor.com/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Core Monitor: Super and efficiency core cards with live load and clocks">
+<meta property="og:image:alt" content="Coresor: Super and efficiency core cards with live load and clocks">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Core Monitor: see where every thread runs on your Mac">
+<meta name="twitter:title" content="Coresor: see where every thread runs on your Mac">
 <meta name="twitter:description" content="Free, native macOS app for Apple silicon: cores, clocks, GPU per app, measured power and throttling.">
-<meta name="twitter:image" content="https://vasihemanth.github.io/core-monitor/img/og.png">
+<meta name="twitter:image" content="https://coresor.com/img/og.png">
 <link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 <link rel="apple-touch-icon" href="img/icon.png">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Core Monitor", "description": "A free, native macOS app for Apple silicon that shows which cores macOS runs each app on and why, per-core clocks, per-app GPU time, measured power and energy, temperatures and throttling.", "url": "https://vasihemanth.github.io/core-monitor/", "downloadUrl": "https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg", "image": "https://vasihemanth.github.io/core-monitor/img/og.png", "screenshot": ["https://vasihemanth.github.io/core-monitor/img/window-dark.webp", "https://vasihemanth.github.io/core-monitor/img/chip-die.webp", "https://vasihemanth.github.io/core-monitor/img/insp-blender.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareRequirements": "Mac with Apple silicon (M1 or later)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "VasiHemanth", "url": "https://github.com/VasiHemanth"}, "codeRepository": "https://github.com/VasiHemanth/core-monitor"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it work on a MacBook Pro or a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Core Monitor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip."}}, {"@type": "Question", "name": "Does it work on Intel Macs?", "acceptedAnswer": {"@type": "Answer", "text": "No. It reads Apple silicon's core types, clock tables and power counters, which Intel Macs don't have."}}, {"@type": "Question", "name": "Does it need an admin password?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything is read as your own user. Measured per-app numbers (core split, power, energy, IPC) are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way."}}, {"@type": "Question", "name": "Why does macOS warn me the first time I open it?", "acceptedAnswer": {"@type": "Answer", "text": "The app isn't notarized by Apple yet. Open System Settings, go to Privacy & Security, and click Open Anyway. You only need to do this once."}}, {"@type": "Question", "name": "Does Core Monitor send any data?", "acceptedAnswer": {"@type": "Answer", "text": "No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub."}}, {"@type": "Question", "name": "How is it different from Activity Monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app's busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip."}}, {"@type": "Question", "name": "Can I watch a local LLM or a 3D render with it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Pin the app, such as Ollama, LM Studio or Blender, and Core Monitor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample."}}, {"@type": "Question", "name": "Does it show fan speeds?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. It shows chip, SSD and battery temperatures, macOS's thermal pressure, and when clocks drop under sustained load. Fan data is planned for a future release."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Coresor", "description": "A free, native macOS app for Apple silicon that shows which cores macOS runs each app on and why, per-core clocks, per-app GPU time, measured power and energy, temperatures and throttling.", "url": "https://coresor.com/", "downloadUrl": "https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg", "image": "https://coresor.com/img/og.png", "screenshot": ["https://coresor.com/img/window-dark.webp", "https://coresor.com/img/chip-die.webp", "https://coresor.com/img/insp-blender.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareRequirements": "Mac with Apple silicon (M1 or later)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "VasiHemanth", "url": "https://github.com/VasiHemanth"}, "codeRepository": "https://github.com/VasiHemanth/coresor"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it work on a MacBook Pro or a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Coresor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip."}}, {"@type": "Question", "name": "Does it work on Intel Macs?", "acceptedAnswer": {"@type": "Answer", "text": "No. It reads Apple silicon's core types, clock tables and power counters, which Intel Macs don't have."}}, {"@type": "Question", "name": "Does it need an admin password?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything is read as your own user. Measured per-app numbers (core split, power, energy, IPC) are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way."}}, {"@type": "Question", "name": "Why does macOS warn me the first time I open it?", "acceptedAnswer": {"@type": "Answer", "text": "The app isn't notarized by Apple yet. Open System Settings, go to Privacy & Security, and click Open Anyway. You only need to do this once."}}, {"@type": "Question", "name": "Does Coresor send any data?", "acceptedAnswer": {"@type": "Answer", "text": "No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub."}}, {"@type": "Question", "name": "How is it different from Activity Monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Activity Monitor shows how much CPU an app uses. Coresor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app's busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip."}}, {"@type": "Question", "name": "Can I watch a local LLM or a 3D render with it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Pin the app, such as Ollama, LM Studio or Blender, and Coresor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample."}}, {"@type": "Question", "name": "Does it show fan speeds?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. It shows chip, SSD and battery temperatures, macOS's thermal pressure, and when clocks drop under sustained load. Fan data is planned for a future release."}}]}]</script>
 <link rel="icon" href="img/favicon.png">
 <style>
 :root{
@@ -281,25 +281,25 @@ footer a:hover{color:var(--ink)}
 <body>
 
 <nav>
-  <a class="brand" href="#"><img src="img/icon.png" alt="" width="256" height="256">Core Monitor</a>
+  <a class="brand" href="#"><img src="img/icon.png" alt="" width="256" height="256">Coresor</a>
   <div class="links">
     <a href="#pin">Pin &amp; inspect</a>
     <a href="#features">Features</a>
     <a href="#honest">How it reads</a>
     <a href="#faq">FAQ</a>
     <a href="#install">Install</a>
-    <a href="https://github.com/VasiHemanth/core-monitor">GitHub</a>
+    <a href="https://github.com/VasiHemanth/coresor">GitHub</a>
   </div>
-  <a class="btn btn-light dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download</a>
+  <a class="btn btn-light dl" href="https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download</a>
 </nav>
 
 <header class="hero">
   <div class="wrap">
     <span class="eyebrow"><i></i>Free · native Swift · for Apple silicon Macs</span>
     <h1>See where every<br><span class="grad">thread runs.</span></h1>
-    <p class="lede">Core Monitor shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.</p>
+    <p class="lede">Coresor shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.</p>
     <div class="cta">
-      <a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a>
+      <a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a>
       <a class="btn btn-ghost btn-big" href="#features">See what it shows</a>
     </div>
     <p class="fine">MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio · Apple silicon (M1 to M6) · macOS 14 or later · about 1 MB</p>
@@ -351,7 +351,7 @@ footer a:hover{color:var(--ink)}
     <div class="shot reveal">
       <div class="frame" id="tilt">
         <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-        <img src="img/window-dark.webp" alt="Core Monitor main window: Super and Efficiency core cards with per-core load and clock, process list grouped by app, cooling and power panels" width="2440" height="1920" loading="lazy" decoding="async">
+        <img src="img/window-dark.webp" alt="Coresor main window: Super and Efficiency core cards with per-core load and clock, process list grouped by app, cooling and power panels" width="2440" height="1920" loading="lazy" decoding="async">
       </div>
     </div>
   </div>
@@ -373,7 +373,7 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <div class="kicker reveal">Pin and inspect</div>
     <h2 class="reveal">Running a local model or a 3D render? Watch it work, live.</h2>
-    <p class="sub reveal">Pin the app you care about and Core Monitor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
+    <p class="sub reveal">Pin the app you care about and Coresor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
 
     <div class="seg reveal" role="tablist">
       <button class="on" data-s="llm" role="tab" aria-selected="true">Local LLM · Ollama</button>
@@ -463,8 +463,8 @@ footer a:hover{color:var(--ink)}
     <h2 class="reveal">Follows your Mac's appearance.</h2>
     <p class="sub reveal">Drag across to compare. You can also pick a theme in Settings.</p>
     <div class="cmp reveal" id="cmp">
-      <img src="img/window-light.webp" alt="Core Monitor in light mode" width="2440" height="1920" loading="lazy" decoding="async">
-      <div class="top"><img src="img/window-dark.webp" alt="Core Monitor in dark mode" width="2440" height="1920" loading="lazy" decoding="async"></div>
+      <img src="img/window-light.webp" alt="Coresor in light mode" width="2440" height="1920" loading="lazy" decoding="async">
+      <div class="top"><img src="img/window-dark.webp" alt="Coresor in dark mode" width="2440" height="1920" loading="lazy" decoding="async"></div>
       <div class="handle" id="handle"></div>
       <span class="tl">Light</span><span class="tr">Dark</span>
     </div>
@@ -475,7 +475,7 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <div class="kicker reveal">Measured, not guessed</div>
     <h2 class="reveal">Every number says where it came from.</h2>
-    <p class="sub reveal">Where macOS reports something, Core Monitor reads it. Where it doesn't, the app says so and labels the number as inferred.</p>
+    <p class="sub reveal">Where macOS reports something, Coresor reads it. Where it doesn't, the app says so and labels the number as inferred.</p>
     <div class="tbl reveal">
       <div class="tr2"><span>Reading</span><span>Source</span><span>Status</span></div>
       <div class="tr2"><span>Per-core load</span><span class="src">host_processor_info</span><span class="badge meas">Measured</span></div>
@@ -494,13 +494,13 @@ footer a:hover{color:var(--ink)}
     <div class="kicker reveal">FAQ</div>
     <h2 class="reveal">Questions people ask.</h2>
     <div class="faq">
-      <details class="qa reveal"><summary>Does it work on a MacBook Pro or a desktop Mac?</summary><p>Yes. Core Monitor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip.</p></details>
+      <details class="qa reveal"><summary>Does it work on a MacBook Pro or a desktop Mac?</summary><p>Yes. Coresor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip.</p></details>
       <details class="qa reveal"><summary>Does it work on Intel Macs?</summary><p>No. It reads Apple silicon&#x27;s core types, clock tables and power counters, which Intel Macs don&#x27;t have.</p></details>
       <details class="qa reveal"><summary>Does it need an admin password?</summary><p>No. Everything is read as your own user. Measured per-app numbers (core split, power, energy, IPC) are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way.</p></details>
       <details class="qa reveal"><summary>Why does macOS warn me the first time I open it?</summary><p>The app isn&#x27;t notarized by Apple yet. Open System Settings, go to Privacy &amp; Security, and click Open Anyway. You only need to do this once.</p></details>
-      <details class="qa reveal"><summary>Does Core Monitor send any data?</summary><p>No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub.</p></details>
-      <details class="qa reveal"><summary>How is it different from Activity Monitor?</summary><p>Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app&#x27;s busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip.</p></details>
-      <details class="qa reveal"><summary>Can I watch a local LLM or a 3D render with it?</summary><p>Yes. Pin the app, such as Ollama, LM Studio or Blender, and Core Monitor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample.</p></details>
+      <details class="qa reveal"><summary>Does Coresor send any data?</summary><p>No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub.</p></details>
+      <details class="qa reveal"><summary>How is it different from Activity Monitor?</summary><p>Activity Monitor shows how much CPU an app uses. Coresor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app&#x27;s busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip.</p></details>
+      <details class="qa reveal"><summary>Can I watch a local LLM or a 3D render with it?</summary><p>Yes. Pin the app, such as Ollama, LM Studio or Blender, and Coresor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample.</p></details>
       <details class="qa reveal"><summary>Does it show fan speeds?</summary><p>Not yet. It shows chip, SSD and battery temperatures, macOS&#x27;s thermal pressure, and when clocks drop under sustained load. Fan data is planned for a future release.</p></details>
     </div>
   </div>
@@ -511,38 +511,38 @@ footer a:hover{color:var(--ink)}
     <div class="kicker reveal">Install</div>
     <h2 class="reveal">Running in under a minute.</h2>
     <div class="steps">
-      <div class="st reveal"><h3>Download</h3><p><a class="dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">CoreMonitor.dmg</a> downloads straight away. Open it.</p></div>
-      <div class="st reveal"><h3>Drag to Applications</h3><p>Drop <b>Core Monitor</b> onto the Applications folder in the window that opens.</p></div>
-      <div class="st reveal"><h3>Allow it once</h3><p>The app isn't notarized yet, so macOS blocks the first launch. Open System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Or run <code>xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"</code> in Terminal.</p></div>
+      <div class="st reveal"><h3>Download</h3><p><a class="dl" href="https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">Coresor.dmg</a> downloads straight away. Open it.</p></div>
+      <div class="st reveal"><h3>Drag to Applications</h3><p>Drop <b>Coresor</b> onto the Applications folder in the window that opens.</p></div>
+      <div class="st reveal"><h3>Allow it once</h3><p>The app isn't notarized yet, so macOS blocks the first launch. Open System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Or run <code>xattr -dr com.apple.quarantine "/Applications/Coresor.app"</code> in Terminal.</p></div>
     </div>
     <div class="reveal">
       <p class="sub" style="margin-top:40px">Or build it yourself. It's a Swift package with no dependencies.</p>
 <code class="code"><span class="c"># needs the Xcode command line tools</span>
-git clone https://github.com/VasiHemanth/core-monitor.git
-cd core-monitor/swift
+git clone https://github.com/VasiHemanth/coresor.git
+cd coresor/swift
 ./build.sh
-open "build/Core Monitor.app"</code>
+open "build/Coresor.app"</code>
     </div>
   </div>
 </section>
 
 <div class="final">
-  <img src="img/icon.png" alt="Core Monitor icon" class="reveal" width="256" height="256" loading="lazy" decoding="async">
+  <img src="img/icon.png" alt="Coresor icon" class="reveal" width="256" height="256" loading="lazy" decoding="async">
   <h2 class="reveal" style="margin:0 auto">Meet your chip.</h2>
   <p class="sub reveal">Free, and no account. No admin password is needed either.</p>
-  <div class="cta reveal"><a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a></div>
+  <div class="cta reveal"><a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a></div>
 </div>
 
 <footer>
   <div class="wrap">
-    <span>Core Monitor. Not affiliated with Apple. The chip drawing is an original, stylized design.</span>
-    <span style="display:flex;gap:18px"><button class="linkbtn" id="cSettings" type="button">Cookie settings</button><a href="llms.txt">llms.txt</a><a href="https://github.com/VasiHemanth/core-monitor">Source on GitHub</a></span>
+    <span>Coresor. Not affiliated with Apple. The chip drawing is an original, stylized design.</span>
+    <span style="display:flex;gap:18px"><button class="linkbtn" id="cSettings" type="button">Cookie settings</button><a href="llms.txt">llms.txt</a><a href="https://github.com/VasiHemanth/coresor">Source on GitHub</a></span>
   </div>
 </footer>
 
 <div class="consent" id="consent" role="dialog" aria-modal="false" aria-labelledby="consentTitle" hidden>
   <h4 id="consentTitle">Analytics cookies</h4>
-  <p>With your OK, this page uses Google Analytics and Microsoft Clarity to see how visitors use it and which parts help. Both set cookies. Nothing loads unless you accept. The Core Monitor app itself never sends any data.</p>
+  <p>With your OK, this page uses Google Analytics and Microsoft Clarity to see how visitors use it and which parts help. Both set cookies. Nothing loads unless you accept. The Coresor app itself never sends any data.</p>
   <div class="cbtn">
     <button class="btn btn-ghost" id="cDecline" type="button">Decline</button>
     <button class="btn btn-light" id="cAccept" type="button">Accept</button>
@@ -551,7 +551,7 @@ open "build/Core Monitor.app"</code>
 
 <script>
 // Every download link points at the newest release's DMG; GitHub serves it as a download.
-const DMG = "https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg";
+const DMG = "https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg";
 document.querySelectorAll(".dl").forEach(a => { a.href = DMG; a.setAttribute("download", ""); });
 
 const $ = id => document.getElementById(id);
@@ -745,7 +745,7 @@ else { clearAnalyticsCookies(); if (!saved) banner.hidden = false; }
 document.querySelectorAll("a.dl").forEach(a => a.addEventListener("click", () => {
   if (!window.gtag) return;
   const where = a.closest("nav") ? "nav" : a.closest(".hero") ? "hero" : a.closest("#install") ? "install" : a.closest(".final") ? "footer_cta" : "other";
-  gtag("event", "file_download", { file_name: "CoreMonitor.dmg", file_extension: "dmg", link_url: a.href, link_location: where });
+  gtag("event", "file_download", { file_name: "Coresor.dmg", file_extension: "dmg", link_url: a.href, link_location: where });
 }));
 
 // ---- reveal on scroll ----

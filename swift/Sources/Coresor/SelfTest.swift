@@ -1,6 +1,6 @@
 import Foundation
 
-/// `CoreMonitor --selftest [seconds]`: prints one line per tick so readings can be checked from a terminal.
+/// `Coresor --selftest [seconds]`: prints one line per tick so readings can be checked from a terminal.
 enum SelfTest {
     static func run(seconds: Int) {
         let s = Sampler()

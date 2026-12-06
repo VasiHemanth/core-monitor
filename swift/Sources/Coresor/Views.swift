@@ -111,7 +111,7 @@ struct ContentView: View {
 
     private func header(_ pal: Palette) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text("Core Monitor").font(.system(size: 30, weight: .bold, design: .rounded))
+            Text("Coresor").font(.system(size: 30, weight: .bold, design: .rounded))
             Text([m.info.product, "\(m.info.cpuCores)-core CPU (\(m.info.cpuSummary))",
                   m.info.gpuCores.map { "\($0)-core GPU" }, "\(m.info.memGB) GB"].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 13)).foregroundStyle(pal.mute)
@@ -697,7 +697,7 @@ struct MenuPanel: View {
                 SettingsLink { Text("Settings") }.buttonStyle(Pill(tint: pal.mute))
                 Spacer()
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                    .buttonStyle(Pill(tint: pal.mute)).help("Quit Core Monitor").accessibilityLabel("Quit")
+                    .buttonStyle(Pill(tint: pal.mute)).help("Quit Coresor").accessibilityLabel("Quit")
             }
         }
         .padding(14)

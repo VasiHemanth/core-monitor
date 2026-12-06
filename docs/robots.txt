@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vasihemanth.github.io/core-monitor/sitemap.xml
+Sitemap: https://coresor.com/sitemap.xml

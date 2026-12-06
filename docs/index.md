@@ -1,8 +1,8 @@
-# Core Monitor: see where every thread runs
+# Coresor: see where every thread runs
 
-Core Monitor is a free, native macOS app for Apple silicon Macs. It shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.
+Coresor is a free, native macOS app for Apple silicon Macs. It shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.
 
-- **Download:** [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) (latest release, about 1 MB)
+- **Download:** [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) (latest release, about 1 MB)
 - **Works on:** MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio with Apple silicon (M1 to M6, including Pro, Max and Ultra)
 - **Requires:** macOS 14 or later
 - **Price:** free, no account, no admin password, no network access
@@ -15,7 +15,7 @@ Core Monitor is a free, native macOS app for Apple silicon Macs. It shows which 
 
 ## Pin and inspect
 
-Pin the app you care about and Core Monitor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for Overview, Threads by QoS, Files and ports, Energy, and a 3-second stack Sample.
+Pin the app you care about and Coresor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for Overview, Threads by QoS, Files and ports, Energy, and a 3-second stack Sample.
 
 Real captures on a MacBook Air (M5, 32 GB):
 
@@ -69,9 +69,9 @@ During the render, every Super core sat at 96% and macOS held them at 2.63 GHz, 
 
 **Why does macOS warn me the first time I open it?** The app isn't notarized yet. Open System Settings → Privacy & Security and click Open Anyway, once.
 
-**Does Core Monitor send any data?** No. The app has no network code and collects nothing.
+**Does Coresor send any data?** No. The app has no network code and collects nothing.
 
-**How is it different from Activity Monitor?** Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs, the clock of each core, thread QoS, measured power and IPC for pinned apps, GPU time per app, and a live floor plan of your chip.
+**How is it different from Activity Monitor?** Activity Monitor shows how much CPU an app uses. Coresor shows where it runs, the clock of each core, thread QoS, measured power and IPC for pinned apps, GPU time per app, and a live floor plan of your chip.
 
 **Can I watch a local LLM or a 3D render with it?** Yes. Pin Ollama, LM Studio or Blender and open it in the Inspector.
 
@@ -79,17 +79,17 @@ During the render, every Super core sat at 96% and macOS held them at 2.63 GHz, 
 
 ## Install
 
-1. Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) and open it.
-2. Drag Core Monitor onto the Applications folder.
-3. Open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+1. Download [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) and open it.
+2. Drag Coresor onto the Applications folder.
+3. Open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Coresor.app"`.
 
 Or build from source with the Xcode command line tools:
 
 ```bash
-git clone https://github.com/VasiHemanth/core-monitor.git
-cd core-monitor/swift
+git clone https://github.com/VasiHemanth/coresor.git
+cd coresor/swift
 ./build.sh
-open "build/Core Monitor.app"
+open "build/Coresor.app"
 ```
 
-Source: [github.com/VasiHemanth/core-monitor](https://github.com/VasiHemanth/core-monitor). Not affiliated with Apple.
+Source: [github.com/VasiHemanth/coresor](https://github.com/VasiHemanth/coresor). Not affiliated with Apple.

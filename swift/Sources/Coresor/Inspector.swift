@@ -140,7 +140,7 @@ final class InspectorModel: ObservableObject {
         sampleText = ""
         let pid = self.pid
         Task.detached {
-            let file = NSTemporaryDirectory() + "coremonitor-sample-\(pid).txt"
+            let file = NSTemporaryDirectory() + "coresor-sample-\(pid).txt"
             _ = run("/usr/bin/sample", [String(pid), "3", "-mayDie", "-file", file])
             let text = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
             try? FileManager.default.removeItem(atPath: file)

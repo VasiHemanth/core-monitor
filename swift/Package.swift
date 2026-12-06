@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "CoreMonitor",
+    name: "Coresor",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "CoreMonitor", path: "Sources/CoreMonitor")
+        .executableTarget(name: "Coresor", path: "Sources/Coresor")
     ]
 )

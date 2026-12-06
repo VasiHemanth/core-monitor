@@ -1,12 +1,12 @@
-# Core Monitor
+# Coresor
 
-> Core Monitor is a free, native macOS app (Swift) for Apple silicon Macs. It shows which cores macOS runs each app on and why, how the clocks respond, what an app costs in CPU power and energy, how busy the GPU is per app, and when heat or power limits start to hold the Mac back.
+> Coresor is a free, native macOS app (Swift) for Apple silicon Macs. It shows which cores macOS runs each app on and why, how the clocks respond, what an app costs in CPU power and energy, how busy the GPU is per app, and when heat or power limits start to hold the Mac back.
 
 Key facts:
 
 - Platform: macOS 14 or later, Apple silicon only (M1 to M6, including Pro, Max and Ultra). Works on MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio. Intel Macs are not supported.
 - Price: free. No account, no admin password, no network access: the app reads everything locally and sends nothing anywhere.
-- Install: download CoreMonitor.dmg, drag Core Monitor to Applications. The app is ad-hoc signed and not notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+- Install: download Coresor.dmg, drag Coresor to Applications. The app is ad-hoc signed and not notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Coresor.app"`.
 - Core types use Apple's names as macOS reports them: Super and Efficiency cores on M5, Performance and Efficiency on M1 to M4, three tiers on M6.
 - Measured from macOS: per-core load (host_processor_info), per-core clocks (IOReport residency × the power manager's frequency tables), GPU busy time, clock and per-app GPU time, per-process CPU split across core types, power, energy and instructions per cycle (proc_pid_rusage), on-die, SSD and battery temperatures, thermal pressure, battery health as System Information reports it.
 - Inferred, and labeled as such: the likely cores for processes you don't own, from their threads' QoS, because macOS doesn't expose per-core placement.
@@ -14,20 +14,20 @@ Key facts:
 
 ## Download and install
 
-- [CoreMonitor.dmg (latest release)](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg): direct download of the newest build
-- [Install steps](https://vasihemanth.github.io/core-monitor/#install): download, drag to Applications, allow the first launch
-- [latest.json](https://github.com/VasiHemanth/core-monitor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
-- [All releases](https://github.com/VasiHemanth/core-monitor/releases): version history and release notes
+- [Coresor.dmg (latest release)](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg): direct download of the newest build
+- [Install steps](https://coresor.com/#install): download, drag to Applications, allow the first launch
+- [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
+- [All releases](https://github.com/VasiHemanth/coresor/releases): version history and release notes
 
 ## Docs
 
-- [llms-full.txt](https://vasihemanth.github.io/core-monitor/llms-full.txt): this file, the whole landing page and the README in one plain-text file
-- [Landing page as Markdown](https://vasihemanth.github.io/core-monitor/index.md)
-- [Landing page](https://vasihemanth.github.io/core-monitor/): what the app shows, with real screenshots
-- [Pin and inspect](https://vasihemanth.github.io/core-monitor/#pin): real captures of a local LLM and a Blender render running on a MacBook Air (M5)
-- [Measured vs inferred](https://vasihemanth.github.io/core-monitor/#honest): where each number comes from
-- [README](https://github.com/VasiHemanth/core-monitor/blob/main/README.md): data sources, features, building from source, releasing
+- [llms-full.txt](https://coresor.com/llms-full.txt): this file, the whole landing page and the README in one plain-text file
+- [Landing page as Markdown](https://coresor.com/index.md)
+- [Landing page](https://coresor.com/): what the app shows, with real screenshots
+- [Pin and inspect](https://coresor.com/#pin): real captures of a local LLM and a Blender render running on a MacBook Air (M5)
+- [Measured vs inferred](https://coresor.com/#honest): where each number comes from
+- [README](https://github.com/VasiHemanth/coresor/blob/main/README.md): data sources, features, building from source, releasing
 
 ## Optional
 
-- [Source code](https://github.com/VasiHemanth/core-monitor): Swift package in `swift/`, built with `swift/build.sh`; `swift/package-dmg.sh` makes the DMG
+- [Source code](https://github.com/VasiHemanth/coresor): Swift package in `swift/`, built with `swift/build.sh`; `swift/package-dmg.sh` makes the DMG

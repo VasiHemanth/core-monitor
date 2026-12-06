@@ -21,4 +21,4 @@ if let file = arg(after: "--icon") {
     MainActor.assumeIsolated { Snapshot2PNG.write(AppIcon(), file, scale: 1) }
     exit(0)
 }
-CoreMonitorApp.main()
+CoresorApp.main()

@@ -56,7 +56,7 @@ final class Monitor: ObservableObject {
     @Published private(set) var cooling = CoolingStatus()
 
     private let sampler: Sampler
-    private let queue = DispatchQueue(label: "core-monitor.sampler", qos: .utility)
+    private let queue = DispatchQueue(label: "coresor.sampler", qos: .utility)
     private var timer: DispatchSourceTimer?
     private var tickCount = 0
     private var loops: [Process] = []

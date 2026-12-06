@@ -1,10 +1,10 @@
-# Core Monitor
+# Coresor
 
 A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency cores on Apple Silicon.
 
 ## Install
 
-Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) from the latest release, open it and drag Core Monitor into Applications. The app isn't notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+Download [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) from the latest release, open it and drag Coresor into Applications. The app isn't notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Coresor.app"`.
 
 ## Build from source
 
@@ -13,10 +13,10 @@ Needs macOS 14 or later on Apple Silicon and the Xcode command line tools (`xcod
 ```bash
 cd swift
 ./build.sh
-open "build/Core Monitor.app"
+open "build/Coresor.app"
 ```
 
-To keep it, drag `swift/build/Core Monitor.app` into `/Applications`. It's ad-hoc signed, so macOS may ask you to confirm the first time you open it.
+To keep it, drag `swift/build/Coresor.app` into `/Applications`. It's ad-hoc signed, so macOS may ask you to confirm the first time you open it.
 
 ## Where the numbers come from
 
@@ -101,9 +101,9 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 Run these from `swift/` after a build.
 
 ```bash
-.build/release/CoreMonitor --selftest 5            # prints readings once a second
-PIN=Blender .build/release/CoreMonitor --selftest 5 # also prints pinned-app measurements
-.build/release/CoreMonitor --snapshot /tmp/shots   # renders the window and menu to PNG
+.build/release/Coresor --selftest 5            # prints readings once a second
+PIN=Blender .build/release/Coresor --selftest 5 # also prints pinned-app measurements
+.build/release/Coresor --snapshot /tmp/shots   # renders the window and menu to PNG
 ```
 
 ## Load test
@@ -114,7 +114,7 @@ Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware is de
 
 ## Releases and the landing page
 
-- `swift/package-dmg.sh` builds the app and wraps it in `swift/build/CoreMonitor.dmg`, with a link to Applications for drag-to-install.
+- `swift/package-dmg.sh` builds the app and wraps it in `swift/build/Coresor.dmg`, with a link to Applications for drag-to-install.
 - Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the DMG on a macOS runner and attaches it to a GitHub Release with that tag.
-- The landing page is `docs/index.html`. `.github/workflows/pages.yml` publishes it to GitHub Pages whenever `docs/` changes on main. Its download buttons point at `releases/latest/download/CoreMonitor.dmg`, so they always fetch the newest release.
+- The landing page is `docs/index.html`. `.github/workflows/pages.yml` publishes it to GitHub Pages whenever `docs/` changes on main. Its download buttons point at `releases/latest/download/Coresor.dmg`, so they always fetch the newest release.
 - Run the snapshot command with `SNAPSCALE=2` to get sharp screenshots for the page.
