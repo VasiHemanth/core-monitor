@@ -1,41 +1,107 @@
 # Core Monitor
 
-See how macOS runs work on an Apple Silicon chip: which cluster each app lands on and why, how the clocks respond, what an app really costs in power, and when a fanless Mac starts to throttle.
+A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency clusters on Apple Silicon.
 
-The project has three versions, newest first:
-
-| Folder | What it is |
-| --- | --- |
-| [`swift/`](swift/) | The native macOS app with a menu bar item. This is the main version. See [swift/README.md](swift/README.md). |
-| [`app/`](app/) | An earlier web version that runs as a Claude artifact and installs as a desktop app. |
-| `monitor.py` | The first version: a terminal UI written with Textual. |
-
-Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware details are detected at launch, so other Apple Silicon Macs should work, but they haven't been tested.
-
-## Terminal version (`monitor.py`)
+Needs macOS 14 or later on Apple Silicon and the Xcode command line tools (`xcode-select --install`).
 
 ```bash
-uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python psutil textual
-.venv/bin/python monitor.py
+cd swift
+./build.sh
+open "build/Core Monitor.app"
 ```
 
-Run it with `sudo .venv/bin/python monitor.py` to add cluster clocks and power from `powermetrics`.
+To keep it, drag `swift/build/Core Monitor.app` into `/Applications`. It's ad-hoc signed, so macOS may ask you to confirm the first time you open it.
 
-### What's measured and what's inferred
+## Where the numbers come from
 
-- **Per-core load** is measured with psutil. On this M5, cpu0 to cpu5 are the efficiency cores and cpu6 to cpu9 are Super cores. Confirmed on an M5 by running busy loops under `taskpolicy -b`, which stayed on cpu0 to cpu5.
-- **Likely cluster** in the process table is inferred. macOS doesn't expose which core a process runs on without tracing. Each refresh, `ps -M` reads the priority of every thread in the top 25 processes and adds up their CPU time by QoS band. A process is labeled by the band using the most CPU, and `+mix` means a second band uses at least 20%. Priority 4 is background QoS, which is kept on efficiency cores. Anything higher can run on either cluster, preferring Super.
-- A process's band can change between refreshes. macOS temporarily raises a daemon's thread priority while it serves a request from a higher-QoS app.
-- **Clocks and power** come from `powermetrics` and need root. That path hasn't been tested yet.
+| Reading | Source | Status |
+| --- | --- | --- |
+| Per-core load | `host_processor_info` | Measured |
+| Per-core and cluster clocks | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
+| GPU utilization | IOKit `PerformanceStatistics` | Measured |
+| GPU clock | IOReport GPU performance-state residency, weighted by the GPU frequency table | Measured. Checked on M5: idle runs at P1 = 338 MHz, a Metal Blender render at P7 to P12 = 1084 to 1578 MHz |
+| Busy threads' QoS | `ps -M`, which can read root-owned processes | Measured |
+| Likely cluster | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
+| Pinned apps: cluster split, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
+| Thermal pressure | `com.apple.system.thermalpressurelevel` | Reported by macOS |
+| Total chip power | Not shown | The IOReport energy counters stopped updating in macOS 27 |
 
-### Keys
+IOReport is a private framework. It's loaded at run time, so if Apple changes it, the clock readings disappear and the rest of the app keeps working.
 
-| Key | Action |
-| --- | --- |
-| `b` | Start 3 busy loops at background QoS. Only the efficiency bars should rise. |
-| `f` | Start 3 normal busy loops. These go to the Super cores. |
-| `k` | Stop the loops. They're also stopped on quit. |
-| `q` | Quit |
+## Pinning, search and cooling
 
-Moving the cursor onto a process shows why macOS schedules it where it does.
+- **Pin** any process from the list (the pin icon) or from the "Why it runs there" card. Pins are kept by name, so they survive the app restarting. For apps you run, the pinned card shows **measured** values from the kernel's per-process counters:
+  - the split of CPU time between Super and efficiency cores
+  - power in watts and total energy
+  - memory, thread count, and instructions per cycle
+
+  For system processes macOS only allows the QoS view.
+- **Search** covers every running process, not only the busiest ones, and matches by name or PID.
+- **Cooling** shows macOS's thermal pressure level and flags throttling. A cluster counts as throttling when it has been over 80% load for at least 20 s and its clock has fallen 10% or more below its early peak.
+- **Settings** (⌘,):
+  - appearance: match macOS (default), light or dark
+  - menu bar style
+  - update interval
+  - list size
+  - load-test length
+  - a "This Mac" page listing the detected hardware and where each number comes from
+
+Everything hardware-specific is detected at launch, so the same build adapts to other Apple Silicon Macs:
+- chip, model, core counts and cluster names
+- clock tables, L2 sizes and GPU cores
+- whether the Mac has a fan
+
+## Tree, inspector, GPU, power
+
+- **List / Tree**: the tree groups processes by app bundle (helpers included), same-name processes into one row, and each process's threads by QoS. Pin an app row to measure the whole app.
+- **Inspector**: double-click any row, or use Inspect. Tabs:
+  - Overview: CPU, power, memory, threads, GPU, disk, IPC, cluster split
+  - Threads: with the names the app gives them
+  - Files and ports: from `lsof`
+  - Energy: watts, energy since the app started, idle wake-ups, and whether it's holding the Mac awake
+  - Sample: macOS's `sample` tool, 3 s
+
+  Quit and Force quit ask first. Measured details, files, samples and quitting work for apps you run; macOS needs admin rights for system processes.
+- **GPU per app**: from the GPU driver's per-client counters, the same source as Activity Monitor's GPU tab. Works for every process.
+- **Power card**: battery charge, time left, power draw on battery, cycle count, and health as macOS reports it (System Information's maximum capacity and condition), with the raw full-charge vs design capacity as detail, plus the apps holding the Mac or display awake.
+- **Filters**: All, Mine, System, Using GPU, Holding awake.
+
+## Chip view and GPU details
+
+- **GPU details**: click GPU in the header. You get busy % with a 60 s graph, the apps using the GPU, and the core count.
+- **Chip view**: open it from the header, the menu bar or the GPU popover. It's a stylized floor plan generated from the detected layout: one die on M5, a CPU die beside a GPU die on M5 Pro and Max.
+  - **Whole Mac:** cores fill with live load and show their clocks, and GPU cells light with GPU busy %.
+  - **A pinned app:** the floor plan lights by that app's measured share of each cluster and its GPU share.
+  - **Wiring:** memory controllers connect through buses and a spine to every block. Each route brightens with its block's load and carries packets in proportion. This shows activity, not measured bandwidth.
+  - **Floor plan / 3D:** the 3D view tilts the die with its activity layer lifted above it. Drag to rotate.
+
+  Block positions are illustrative, since Apple doesn't publish them; counts come from the Mac.
+- **Core levels** come from macOS: `hw.nperflevels`, then each level's name, core count, clusters (`cpusperl2`) and L2. The app draws one cluster card per level, so it handles every layout so far:
+  - two levels on M1 to M5
+  - "Super" plus "Performance" on M5 Pro and Max, which have no efficiency cores
+  - three levels on M6
+- **Chip catalog** (`ChipCatalog.swift`): what macOS can't report, from Apple's specs. That's dies, Neural Engine size, peak bandwidth and system cache, for every chip from M1 to M6. M7 is still only rumored.
+  - The floor plan follows the catalog: one die; a CPU die beside a GPU die on M5 Pro and Max; or two packages joined by UltraFusion on every Ultra.
+  - **Preview** in the chip view draws any chip in the catalog with simulated load.
+- **Core types by shape**, following the layout of Apple's die schematics (for example the M4 Pro, M4 Max and M5 newsroom images). The floor plan uses no Apple artwork:
+  - the fastest tier: tall, narrow blocks (4 in a row on M5, two rows of 5 on M4 Pro, three rows of 4 on M4 Max)
+  - efficiency cores: small, wide blocks, 2 across
+  - a middle Performance tier: medium squares (M5 Pro, Max and M6)
+  - each cluster: an outline and its own L2 strip
+- **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
+
+## Checks from the command line
+
+Run these from `swift/` after a build.
+
+```bash
+.build/release/CoreMonitor --selftest 5            # prints readings once a second
+PIN=Blender .build/release/CoreMonitor --selftest 5 # also prints pinned-app measurements
+.build/release/CoreMonitor --snapshot /tmp/shots   # renders the window and menu to PNG
+```
+
+## Load test
+
+The Background, Normal and Fill all buttons start busy loops so you can watch where macOS puts the work. Each loop exits on its own after the length set in Settings (60 s by default), even if the app is force-quit.
+
+Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware is detected at launch, so other Apple Silicon Macs should work, but they haven't been tested.
