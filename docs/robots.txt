@@ -1,0 +1,5 @@
+# Everyone, including AI crawlers, is welcome to read this site.
+User-agent: *
+Allow: /
+
+Sitemap: https://vasihemanth.github.io/core-monitor/sitemap.xml

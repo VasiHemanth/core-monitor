@@ -1,0 +1,258 @@
+# Core Monitor
+
+> Core Monitor is a free, native macOS app (Swift) for Apple silicon Macs. It shows which cores macOS runs each app on and why, how the clocks respond, what an app costs in CPU power and energy, how busy the GPU is per app, and when heat or power limits start to hold the Mac back.
+
+Key facts:
+
+- Platform: macOS 14 or later, Apple silicon only (M1 to M6, including Pro, Max and Ultra). Works on MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio. Intel Macs are not supported.
+- Price: free. No account, no admin password, no network access: the app reads everything locally and sends nothing anywhere.
+- Install: download CoreMonitor.dmg, drag Core Monitor to Applications. The app is ad-hoc signed and not notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+- Core types use Apple's names as macOS reports them: Super and Efficiency cores on M5, Performance and Efficiency on M1 to M4, three tiers on M6.
+- Measured from macOS: per-core load (host_processor_info), per-core clocks (IOReport residency × the power manager's frequency tables), GPU busy time, clock and per-app GPU time, per-process CPU split across core types, power, energy and instructions per cycle (proc_pid_rusage), on-die, SSD and battery temperatures, thermal pressure, battery health as System Information reports it.
+- Inferred, and labeled as such: the likely cores for processes you don't own, from their threads' QoS, because macOS doesn't expose per-core placement.
+- Main features: a live chip floor plan generated from the detected layout; per-core cards; processes grouped by app with their busiest threads' QoS; pinned apps measured every second (for example local LLMs in Ollama or Blender renders); an Inspector per process (Overview, Threads, Files and ports, Energy, a 3-second stack Sample); a menu bar panel; a built-in load test; light and dark themes.
+
+## Download and install
+
+- [CoreMonitor.dmg (latest release)](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg): direct download of the newest build
+- [Install steps](https://vasihemanth.github.io/core-monitor/#install): download, drag to Applications, allow the first launch
+- [latest.json](https://github.com/VasiHemanth/core-monitor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
+- [All releases](https://github.com/VasiHemanth/core-monitor/releases): version history and release notes
+
+## Docs
+
+- [llms-full.txt](https://vasihemanth.github.io/core-monitor/llms-full.txt): this file, the whole landing page and the README in one plain-text file
+- [Landing page as Markdown](https://vasihemanth.github.io/core-monitor/index.md)
+- [Landing page](https://vasihemanth.github.io/core-monitor/): what the app shows, with real screenshots
+- [Pin and inspect](https://vasihemanth.github.io/core-monitor/#pin): real captures of a local LLM and a Blender render running on a MacBook Air (M5)
+- [Measured vs inferred](https://vasihemanth.github.io/core-monitor/#honest): where each number comes from
+- [README](https://github.com/VasiHemanth/core-monitor/blob/main/README.md): data sources, features, building from source, releasing
+
+## Optional
+
+- [Source code](https://github.com/VasiHemanth/core-monitor): Swift package in `swift/`, built with `swift/build.sh`; `swift/package-dmg.sh` makes the DMG
+
+
+---
+
+# Full page
+
+
+Core Monitor is a free, native macOS app for Apple silicon Macs. It shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.
+
+- **Download:** [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) (latest release, about 1 MB)
+- **Works on:** MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio with Apple silicon (M1 to M6, including Pro, Max and Ultra)
+- **Requires:** macOS 14 or later
+- **Price:** free, no account, no admin password, no network access
+
+## Three questions it answers
+
+1. **Which cores?** Load and clock for every core, grouped by core type as macOS names them: Super, Performance and Efficiency.
+2. **Why there?** Each app's busiest threads, sorted by QoS. Background work stays on efficiency cores, and everything else tries the fast cores first.
+3. **At what cost?** Pin an app to see its measured split across core types, energy, instructions per cycle and GPU time, from the kernel's own counters.
+
+## Pin and inspect
+
+Pin the app you care about and Core Monitor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for Overview, Threads by QoS, Files and ports, Energy, and a 3-second stack Sample.
+
+Real captures on a MacBook Air (M5, 32 GB):
+
+**Local LLM, inkling-2-mini in Ollama**
+
+1. 90% of the whole GPU while it generates: the model runs on the GPU.
+2. 21.2 GB memory footprint.
+3. The CPU side is light: 48% CPU, almost all of it on efficiency cores.
+4. Only 0.10 W of CPU power. The heavy lifting shows up as GPU time instead.
+
+**3D rendering, Blender 5.1 Cycles render**
+
+1. 551% CPU across 31 busy threads.
+2. With every Super core full, macOS spilled 71% of its CPU time onto efficiency cores.
+3. 3.7 GB memory footprint and 3.06 instructions per cycle.
+4. 7.55 W of CPU power, measured by the kernel for Blender alone.
+
+During the render, every Super core sat at 96% and macOS held them at 2.63 GHz, well under their 4.46 GHz single-core peak, to stay within the power budget. The rest spilled onto the efficiency cores at 2.8 GHz while the chip reached 84°C. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks.
+
+## Features
+
+- **Live chip floor plan**, generated from your Mac's detected layout. Core types are told apart by shape, as on Apple's die schematics: tall blocks for the fastest cores, medium squares for a middle Performance tier, small wide blocks for efficiency cores. Preview any chip from M1 to M6.
+- **GPU per app:** busy time, clock and powered-on share for the whole GPU, plus which apps use it, from the GPU driver's per-client counters.
+- **Menu bar panel:** both core types, clocks and the busiest apps at a glance.
+- **Temperatures and throttling:** hottest and average on-die sensors, SSD and battery, macOS's thermal pressure, and the moment clocks drop under sustained load.
+- **Battery:** maximum capacity and condition as System Information reports them, cycle count, and which apps hold your Mac awake.
+- **Load test:** background or normal busy loops so you can watch the scheduler place them. They stop on their own.
+- **Pins that remember:** pins survive restarts and show measured numbers whenever that app runs.
+- **Process tree:** apps with their helpers folded together, searchable.
+- **Light and dark themes**, following your Mac by default.
+
+## Measured, not guessed
+
+| Reading | Source | Status |
+| --- | --- | --- |
+| Per-core load | `host_processor_info` | Measured |
+| Core clocks | IOReport clock-state residency × the power manager's frequency tables | Measured |
+| GPU busy, clock, per-app time | IOReport GPU states, AGXAccelerator client counters | Measured |
+| Pinned app split, energy, IPC | `proc_pid_rusage` v6 | Measured |
+| Temperatures | On-die sensors through the HID event system | Measured |
+| Thermal pressure, battery health | macOS notifications, System Information | Reported |
+| Likely cores per app | From thread QoS: macOS doesn't expose per-core placement | Inferred |
+
+## FAQ
+
+**Does it work on a MacBook Pro or a desktop Mac?** Yes, on every Apple silicon Mac. It reads the core layout from macOS at launch, so core names and counts match your chip.
+
+**Does it work on Intel Macs?** No. It reads Apple silicon's core types, clock tables and power counters.
+
+**Does it need an admin password?** No. Measured per-app numbers are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way.
+
+**Why does macOS warn me the first time I open it?** The app isn't notarized yet. Open System Settings → Privacy & Security and click Open Anyway, once.
+
+**Does Core Monitor send any data?** No. The app has no network code and collects nothing.
+
+**How is it different from Activity Monitor?** Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs, the clock of each core, thread QoS, measured power and IPC for pinned apps, GPU time per app, and a live floor plan of your chip.
+
+**Can I watch a local LLM or a 3D render with it?** Yes. Pin Ollama, LM Studio or Blender and open it in the Inspector.
+
+**Does it show fan speeds?** Not yet. Fan data is planned for a future release.
+
+## Install
+
+1. Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) and open it.
+2. Drag Core Monitor onto the Applications folder.
+3. Open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+
+Or build from source with the Xcode command line tools:
+
+```bash
+git clone https://github.com/VasiHemanth/core-monitor.git
+cd core-monitor/swift
+./build.sh
+open "build/Core Monitor.app"
+```
+
+Source: [github.com/VasiHemanth/core-monitor](https://github.com/VasiHemanth/core-monitor). Not affiliated with Apple.
+
+
+---
+
+# README
+
+
+A native macOS app with a menu bar item. It shows how macOS spreads work across the Super (performance) and efficiency cores on Apple Silicon.
+
+## Install
+
+Download [CoreMonitor.dmg](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg) from the latest release, open it and drag Core Monitor into Applications. The app isn't notarized yet, so macOS blocks the first launch: open System Settings → Privacy & Security and click Open Anyway, or run `xattr -dr com.apple.quarantine "/Applications/Core Monitor.app"`.
+
+## Build from source
+
+Needs macOS 14 or later on Apple Silicon and the Xcode command line tools (`xcode-select --install`).
+
+```bash
+cd swift
+./build.sh
+open "build/Core Monitor.app"
+```
+
+To keep it, drag `swift/build/Core Monitor.app` into `/Applications`. It's ad-hoc signed, so macOS may ask you to confirm the first time you open it.
+
+## Where the numbers come from
+
+| Reading | Source | Status |
+| --- | --- | --- |
+| Per-core load | `host_processor_info` | Measured |
+| Per-core clocks, by core type | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
+| GPU utilization | IOKit `PerformanceStatistics` | Measured |
+| GPU clock | IOReport GPU performance-state residency, weighted by the GPU frequency table | Measured. Checked on M5: idle runs at P1 = 338 MHz, a Metal Blender render at P7 to P12 = 1084 to 1578 MHz |
+| Busy threads' QoS | `ps -M`, which can read root-owned processes | Measured |
+| Likely cores | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
+| Pinned apps: split across core types, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
+| Thermal pressure | `com.apple.system.thermalpressurelevel` | Reported by macOS |
+| Total chip power | Not shown | The IOReport energy counters stopped updating in macOS 27 |
+
+IOReport is a private framework. It's loaded at run time, so if Apple changes it, the clock readings disappear and the rest of the app keeps working.
+
+## Pinning, search and cooling
+
+- **Pin** any process from the list (the pin icon) or from the "Why it runs there" card. Pins are kept by name, so they survive the app restarting. For apps you run, the pinned card shows **measured** values from the kernel's per-process counters:
+  - the split of CPU time between Super and efficiency cores
+  - power in watts and total energy
+  - memory, thread count, and instructions per cycle
+
+  For system processes macOS only allows the QoS view.
+- **Search** covers every running process, not only the busiest ones, and matches by name or PID.
+- **Cooling** shows macOS's thermal pressure level and flags throttling. A core type counts as throttling when it has been over 80% load for at least 20 s and its clock has fallen 10% or more below its early peak.
+- **Settings** (⌘,):
+  - appearance: match macOS (default), light or dark
+  - menu bar style
+  - update interval
+  - list size
+  - load-test length
+  - a "This Mac" page listing the detected hardware and where each number comes from
+
+Everything hardware-specific is detected at launch, so the same build adapts to other Apple Silicon Macs:
+- chip, model, core counts and core type names
+- clock tables, L2 sizes and GPU cores
+- whether the Mac has a fan
+
+## Tree, inspector, GPU, power
+
+- **List / Tree**: the tree groups processes by app bundle (helpers included), same-name processes into one row, and each process's threads by QoS. Pin an app row to measure the whole app.
+- **Inspector**: double-click any row, or use Inspect. Tabs:
+  - Overview: CPU, power, memory, threads, GPU, disk, IPC, split across core types
+  - Threads: with the names the app gives them
+  - Files and ports: from `lsof`
+  - Energy: watts, energy since the app started, idle wake-ups, and whether it's holding the Mac awake
+  - Sample: macOS's `sample` tool, 3 s
+
+  Quit and Force quit ask first. Measured details, files, samples and quitting work for apps you run; macOS needs admin rights for system processes.
+- **GPU per app**: from the GPU driver's per-client counters, the same source as Activity Monitor's GPU tab. Works for every process.
+- **Power card**: battery charge, time left, power draw on battery, cycle count, and health as macOS reports it (System Information's maximum capacity and condition), with the raw full-charge vs design capacity as detail, plus the apps holding the Mac or display awake.
+- **Filters**: All, Mine, System, Using GPU, Holding awake.
+
+## Chip view and GPU details
+
+- **GPU details**: click GPU in the header. You get busy % with a 60 s graph, the apps using the GPU, and the core count.
+- **Chip view**: open it from the header, the menu bar or the GPU popover. It's a stylized floor plan generated from the detected layout: one die on M5, a CPU die beside a GPU die on M5 Pro and Max.
+  - **Whole Mac:** cores fill with live load and show their clocks, and GPU cells light with GPU busy %.
+  - **A pinned app:** the floor plan lights by that app's measured share of each core type and its GPU share.
+  - **Wiring:** memory controllers connect through buses and a spine to every block. Each route brightens with its block's load and carries packets in proportion. This shows activity, not measured bandwidth.
+  - **Floor plan / 3D:** the 3D view tilts the die with its activity layer lifted above it. Drag to rotate.
+
+  Block positions are illustrative, since Apple doesn't publish them; counts come from the Mac.
+- **Core levels** come from macOS: `hw.nperflevels`, then each level's name, core count, clusters (`cpusperl2`) and L2. The app draws one card per core type, so it handles every layout so far:
+  - two levels on M1 to M5
+  - "Super" plus "Performance" on M5 Pro and Max, which have no efficiency cores
+  - three levels on M6
+- **Chip catalog** (`ChipCatalog.swift`): what macOS can't report, from Apple's specs. That's dies, Neural Engine size, peak bandwidth and system cache, for every chip from M1 to M6. M7 is still only rumored.
+  - The floor plan follows the catalog: one die; a CPU die beside a GPU die on M5 Pro and Max; or two packages joined by UltraFusion on every Ultra.
+  - **Preview** in the chip view draws any chip in the catalog with simulated load.
+- **Core types by shape**, following the layout of Apple's die schematics (for example the M4 Pro, M4 Max and M5 newsroom images). The floor plan uses no Apple artwork:
+  - the fastest tier: tall, narrow blocks (4 in a row on M5, two rows of 5 on M4 Pro, three rows of 4 on M4 Max)
+  - efficiency cores: small, wide blocks, 2 across
+  - a middle Performance tier: medium squares (M5 Pro, Max and M6)
+  - each group of cores (an L2 cluster): an outline and its own L2 strip
+- **Temperature**: chip die (hottest and average of the on-die sensors), SSD and battery. These come from the chip's own sensors through the HID event system, with no admin rights needed. macOS doesn't say where each die sensor sits, so the floor plan isn't heat-mapped.
+
+## Checks from the command line
+
+Run these from `swift/` after a build.
+
+```bash
+.build/release/CoreMonitor --selftest 5            # prints readings once a second
+PIN=Blender .build/release/CoreMonitor --selftest 5 # also prints pinned-app measurements
+.build/release/CoreMonitor --snapshot /tmp/shots   # renders the window and menu to PNG
+```
+
+## Load test
+
+The Background, Normal and Fill all buttons start busy loops so you can watch where macOS puts the work. Each loop exits on its own after the length set in Settings (60 s by default), even if the app is force-quit.
+
+Built and tested on a MacBook Air (13-inch, M5) running macOS 27. Hardware is detected at launch, so other Apple Silicon Macs should work, but they haven't been tested.
+
+## Releases and the landing page
+
+- `swift/package-dmg.sh` builds the app and wraps it in `swift/build/CoreMonitor.dmg`, with a link to Applications for drag-to-install.
+- Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the DMG on a macOS runner and attaches it to a GitHub Release with that tag.
+- The landing page is `docs/index.html`. `.github/workflows/pages.yml` publishes it to GitHub Pages whenever `docs/` changes on main. Its download buttons point at `releases/latest/download/CoreMonitor.dmg`, so they always fetch the newest release.
+- Run the snapshot command with `SNAPSCALE=2` to get sharp screenshots for the page.

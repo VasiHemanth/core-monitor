@@ -10,18 +10,21 @@ Key facts:
 - Core types use Apple's names as macOS reports them: Super and Efficiency cores on M5, Performance and Efficiency on M1 to M4, three tiers on M6.
 - Measured from macOS: per-core load (host_processor_info), per-core clocks (IOReport residency × the power manager's frequency tables), GPU busy time, clock and per-app GPU time, per-process CPU split across core types, power, energy and instructions per cycle (proc_pid_rusage), on-die, SSD and battery temperatures, thermal pressure, battery health as System Information reports it.
 - Inferred, and labeled as such: the likely cores for processes you don't own, from their threads' QoS, because macOS doesn't expose per-core placement.
-- Main features: a live chip floor plan generated from the detected layout; per-core cards; processes grouped by app with their busiest threads' QoS; pinned apps measured every second (for example Blender renders or local LLMs in Ollama); an Inspector per process (Overview, Threads, Files and ports, Energy, a 3-second stack Sample); a menu bar panel; a built-in load test; light and dark themes.
+- Main features: a live chip floor plan generated from the detected layout; per-core cards; processes grouped by app with their busiest threads' QoS; pinned apps measured every second (for example local LLMs in Ollama or Blender renders); an Inspector per process (Overview, Threads, Files and ports, Energy, a 3-second stack Sample); a menu bar panel; a built-in load test; light and dark themes.
 
 ## Download and install
 
 - [CoreMonitor.dmg (latest release)](https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg): direct download of the newest build
 - [Install steps](https://vasihemanth.github.io/core-monitor/#install): download, drag to Applications, allow the first launch
+- [latest.json](https://github.com/VasiHemanth/core-monitor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
 - [All releases](https://github.com/VasiHemanth/core-monitor/releases): version history and release notes
 
 ## Docs
 
+- [llms-full.txt](https://vasihemanth.github.io/core-monitor/llms-full.txt): this file, the whole landing page and the README in one plain-text file
+- [Landing page as Markdown](https://vasihemanth.github.io/core-monitor/index.md)
 - [Landing page](https://vasihemanth.github.io/core-monitor/): what the app shows, with real screenshots
-- [Pin and inspect](https://vasihemanth.github.io/core-monitor/#pin): real captures of a Blender render and a local LLM running on a MacBook Air (M5)
+- [Pin and inspect](https://vasihemanth.github.io/core-monitor/#pin): real captures of a local LLM and a Blender render running on a MacBook Air (M5)
 - [Measured vs inferred](https://vasihemanth.github.io/core-monitor/#honest): where each number comes from
 - [README](https://github.com/VasiHemanth/core-monitor/blob/main/README.md): data sources, features, building from source, releasing
 

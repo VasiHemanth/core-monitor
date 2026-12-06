@@ -3,11 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Core Monitor · See where every thread runs on Apple silicon</title>
-<meta name="description" content="A native macOS app that shows which cores macOS puts each app on, how the clocks respond, and when heat starts to hold your Mac back.">
-<meta property="og:title" content="Core Monitor">
-<meta property="og:description" content="See where every thread runs on your Apple silicon Mac.">
-<meta property="og:image" content="https://vasihemanth.github.io/core-monitor/img/window-dark.jpg">
+<title>Core Monitor: see which cores your Mac apps run on (Apple silicon)</title>
+<meta name="description" content="Free, native macOS app for Apple silicon Macs. See which cores macOS runs each app on and why, live per-core clocks, GPU use per app, measured power and energy, temperatures and throttling. M1 to M6.">
+<link rel="canonical" href="https://vasihemanth.github.io/core-monitor/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#08090c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Core Monitor">
+<meta property="og:url" content="https://vasihemanth.github.io/core-monitor/">
+<meta property="og:title" content="Core Monitor: see where every thread runs on your Mac">
+<meta property="og:description" content="A free, native macOS app for Apple silicon. See which cores each app runs on, live clocks, GPU per app, measured power, and when heat holds your Mac back.">
+<meta property="og:image" content="https://vasihemanth.github.io/core-monitor/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Core Monitor: Super and efficiency core cards with live load and clocks">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Core Monitor: see where every thread runs on your Mac">
+<meta name="twitter:description" content="Free, native macOS app for Apple silicon: cores, clocks, GPU per app, measured power and throttling.">
+<meta name="twitter:image" content="https://vasihemanth.github.io/core-monitor/img/og.png">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
+<link rel="apple-touch-icon" href="img/icon.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Core Monitor", "description": "A free, native macOS app for Apple silicon that shows which cores macOS runs each app on and why, per-core clocks, per-app GPU time, measured power and energy, temperatures and throttling.", "url": "https://vasihemanth.github.io/core-monitor/", "downloadUrl": "https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg", "image": "https://vasihemanth.github.io/core-monitor/img/og.png", "screenshot": ["https://vasihemanth.github.io/core-monitor/img/window-dark.webp", "https://vasihemanth.github.io/core-monitor/img/chip-die.webp", "https://vasihemanth.github.io/core-monitor/img/insp-blender.webp"], "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareRequirements": "Mac with Apple silicon (M1 or later)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "VasiHemanth", "url": "https://github.com/VasiHemanth"}, "codeRepository": "https://github.com/VasiHemanth/core-monitor"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it work on a MacBook Pro or a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Core Monitor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip."}}, {"@type": "Question", "name": "Does it work on Intel Macs?", "acceptedAnswer": {"@type": "Answer", "text": "No. It reads Apple silicon's core types, clock tables and power counters, which Intel Macs don't have."}}, {"@type": "Question", "name": "Does it need an admin password?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything is read as your own user. Measured per-app numbers (core split, power, energy, IPC) are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way."}}, {"@type": "Question", "name": "Why does macOS warn me the first time I open it?", "acceptedAnswer": {"@type": "Answer", "text": "The app isn't notarized by Apple yet. Open System Settings, go to Privacy & Security, and click Open Anyway. You only need to do this once."}}, {"@type": "Question", "name": "Does Core Monitor send any data?", "acceptedAnswer": {"@type": "Answer", "text": "No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub."}}, {"@type": "Question", "name": "How is it different from Activity Monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app's busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip."}}, {"@type": "Question", "name": "Can I watch a local LLM or a 3D render with it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Pin the app, such as Ollama, LM Studio or Blender, and Core Monitor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample."}}, {"@type": "Question", "name": "Does it show fan speeds?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. It shows chip, SSD and battery temperatures, macOS's thermal pressure, and when clocks drop under sustained load. Fan data is planned for a future release."}}]}]</script>
 <link rel="icon" href="img/favicon.png">
 <style>
 :root{
@@ -21,7 +38,7 @@
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.5}
 a{color:inherit;text-decoration:none}
-img{display:block;max-width:100%}
+img{display:block;max-width:100%;height:auto}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 
 /* nav */
@@ -238,6 +255,15 @@ footer a:hover{color:var(--ink)}
   .tr2:first-child{display:none}
 }
 
+
+/* faq */
+.faq{margin-top:40px;border-top:1px solid var(--line)}
+.qa{border-bottom:1px solid var(--line)}
+.qa summary{list-style:none;cursor:pointer;padding:20px 40px 20px 0;font-size:17px;font-weight:600;position:relative}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";position:absolute;right:6px;top:16px;font-size:22px;font-weight:400;color:var(--mute);transition:transform .2s}
+.qa[open] summary::after{transform:rotate(45deg)}
+.qa p{color:var(--mute);font-size:15px;max-width:760px;padding:0 0 22px}
 /* consent */
 .consent{position:fixed;left:16px;bottom:16px;z-index:60;width:min(420px,calc(100% - 32px));padding:18px 18px 16px;border-radius:16px;
   background:rgba(18,21,27,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line2);
@@ -255,11 +281,12 @@ footer a:hover{color:var(--ink)}
 <body>
 
 <nav>
-  <a class="brand" href="#"><img src="img/icon.png" alt="">Core Monitor</a>
+  <a class="brand" href="#"><img src="img/icon.png" alt="" width="256" height="256">Core Monitor</a>
   <div class="links">
     <a href="#pin">Pin &amp; inspect</a>
     <a href="#features">Features</a>
     <a href="#honest">How it reads</a>
+    <a href="#faq">FAQ</a>
     <a href="#install">Install</a>
     <a href="https://github.com/VasiHemanth/core-monitor">GitHub</a>
   </div>
@@ -324,7 +351,7 @@ footer a:hover{color:var(--ink)}
     <div class="shot reveal">
       <div class="frame" id="tilt">
         <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-        <img src="img/window-dark.jpg" alt="Core Monitor main window: Super and Efficiency core cards with per-core load and clock, process list grouped by app, cooling and power panels">
+        <img src="img/window-dark.webp" alt="Core Monitor main window: Super and Efficiency core cards with per-core load and clock, process list grouped by app, cooling and power panels" width="2440" height="1920" loading="lazy" decoding="async">
       </div>
     </div>
   </div>
@@ -349,19 +376,19 @@ footer a:hover{color:var(--ink)}
     <p class="sub reveal">Pin the app you care about and Core Monitor measures it every second: which cores its threads run on, how hard it pushes the GPU, how much memory it holds and the power it draws. Open it in the Inspector for the full picture.</p>
 
     <div class="seg reveal" role="tablist">
-      <button class="on" data-s="blender" role="tab" aria-selected="true">3D rendering · Blender</button>
-      <button data-s="llm" role="tab" aria-selected="false">Local LLM · Ollama</button>
+      <button class="on" data-s="llm" role="tab" aria-selected="true">Local LLM · Ollama</button>
+      <button data-s="blender" role="tab" aria-selected="false">3D rendering · Blender</button>
     </div>
 
     <div class="case reveal">
       <div class="shot2">
         <div class="frame2">
           <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Inspector</span></div>
-          <img id="caseInsp" src="img/insp-blender.jpg" alt="Inspector overview for a Blender render: 551% CPU, 7.55 W, 3.7 GB, 31 busy threads, IPC 3.06, 29% Super and 71% Efficiency">
+          <img id="caseInsp" src="img/insp-llm.webp" alt="Inspector overview for the Ollama model runner: 90% of the GPU, 21.2 GB memory, 48% CPU, 0.10 W, all on efficiency cores" width="1560" height="900" loading="lazy" decoding="async">
         </div>
       </div>
       <div class="side">
-        <img id="casePin" class="pincard" src="img/pin-blender.jpg" alt="Pinned Blender card: split across core types, power, energy, IPC and threads inside">
+        <img id="casePin" class="pincard" src="img/pin-llm.webp" alt="Pinned Ollama card: 3 processes, 56 threads, 21.2 GB, 90% of CPU time on efficiency cores" width="640" height="470" loading="lazy" decoding="async">
         <div class="found">
           <div class="fh">What this run showed</div>
           <ol id="caseList"></ol>
@@ -382,7 +409,7 @@ footer a:hover{color:var(--ink)}
         <h3>See your Mac pace itself under load.</h3>
         <p>During a Cycles render on a MacBook Air, every Super core sat at 96% and macOS held them at 2.63 GHz, well under their 4.46 GHz single-core peak, to stay within the power budget. The rest of the work spilled onto the efficiency cores at 2.8 GHz while the chip reached 84°C. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks and when it starts to give ground.</p>
       </div>
-      <img src="img/clusters-blender.jpg" alt="Super cores at 96% load and 2.63 GHz, efficiency cores at 90% and 2.80 GHz, during a Blender render">
+      <img src="img/clusters-blender.webp" alt="Super cores at 96% load and 2.63 GHz, efficiency cores at 90% and 2.80 GHz, during a Blender render" width="1735" height="780" loading="lazy" decoding="async">
     </div>
   </div>
 </section>
@@ -402,21 +429,21 @@ footer a:hover{color:var(--ink)}
             <span class="tag" style="background:rgba(61,123,255,.15);color:#8fb1ff">Wide: efficiency</span>
           </div>
         </div>
-        <div class="pic"><img src="img/chip-die.jpg" alt="Chip view: M5 floor plan with Super cores, efficiency cores, GPU cores, Neural Engine and memory controllers" style="width:min(860px,100%)"></div>
+        <div class="pic"><img src="img/chip-die.webp" alt="Chip view: M5 floor plan with Super cores, efficiency cores, GPU cores, Neural Engine and memory controllers" style="width:min(860px,100%)" width="1530" height="1245" loading="lazy" decoding="async"></div>
       </div>
       <div class="f reveal">
         <div class="txt">
           <h3>GPU, per app</h3>
           <p>Busy time, clock and powered-on share for the whole GPU, plus which apps are using it, read from the GPU driver's own per-client counters.</p>
         </div>
-        <div class="pic"><img src="img/gpu-popover.jpg" alt="GPU popover with busy graph and apps using the GPU" style="width:min(300px,100%)"></div>
+        <div class="pic"><img src="img/gpu-popover.webp" alt="GPU popover with busy graph and apps using the GPU" style="width:min(300px,100%)" width="600" height="824" loading="lazy" decoding="async"></div>
       </div>
       <div class="f reveal">
         <div class="txt">
           <h3>Lives in the menu bar</h3>
           <p>A glance at the Super and efficiency cores, the clocks and the busiest apps without opening the window.</p>
         </div>
-        <div class="pic"><img src="img/menu-dark.jpg" alt="Menu bar panel with core loads and top apps" style="width:min(280px,100%)"></div>
+        <div class="pic"><img src="img/menu-dark.webp" alt="Menu bar panel with core loads and top apps" style="width:min(280px,100%)" width="560" height="656" loading="lazy" decoding="async"></div>
       </div>
     </div>
     <div class="mini">
@@ -436,8 +463,8 @@ footer a:hover{color:var(--ink)}
     <h2 class="reveal">Follows your Mac's appearance.</h2>
     <p class="sub reveal">Drag across to compare. You can also pick a theme in Settings.</p>
     <div class="cmp reveal" id="cmp">
-      <img src="img/window-light.jpg" alt="Core Monitor in light mode">
-      <div class="top"><img src="img/window-dark.jpg" alt="Core Monitor in dark mode"></div>
+      <img src="img/window-light.webp" alt="Core Monitor in light mode" width="2440" height="1920" loading="lazy" decoding="async">
+      <div class="top"><img src="img/window-dark.webp" alt="Core Monitor in dark mode" width="2440" height="1920" loading="lazy" decoding="async"></div>
       <div class="handle" id="handle"></div>
       <span class="tl">Light</span><span class="tr">Dark</span>
     </div>
@@ -458,6 +485,23 @@ footer a:hover{color:var(--ink)}
       <div class="tr2"><span>Temperatures</span><span class="src">On-die sensors through the HID event system</span><span class="badge meas">Measured</span></div>
       <div class="tr2"><span>Thermal pressure, battery health</span><span class="src">macOS notifications, System Information</span><span class="badge rep">Reported</span></div>
       <div class="tr2"><span>Likely cores per app</span><span class="src">From thread QoS: macOS doesn't expose per-core placement</span><span class="badge inf">Inferred</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="kicker reveal">FAQ</div>
+    <h2 class="reveal">Questions people ask.</h2>
+    <div class="faq">
+      <details class="qa reveal"><summary>Does it work on a MacBook Pro or a desktop Mac?</summary><p>Yes. Core Monitor works on every Apple silicon Mac: MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio, with M1 to M6 chips including Pro, Max and Ultra. It reads the core layout from macOS at launch, so core names and counts match your chip.</p></details>
+      <details class="qa reveal"><summary>Does it work on Intel Macs?</summary><p>No. It reads Apple silicon&#x27;s core types, clock tables and power counters, which Intel Macs don&#x27;t have.</p></details>
+      <details class="qa reveal"><summary>Does it need an admin password?</summary><p>No. Everything is read as your own user. Measured per-app numbers (core split, power, energy, IPC) are available for apps you run; for system processes the likely cores are inferred from thread QoS and labeled that way.</p></details>
+      <details class="qa reveal"><summary>Why does macOS warn me the first time I open it?</summary><p>The app isn&#x27;t notarized by Apple yet. Open System Settings, go to Privacy &amp; Security, and click Open Anyway. You only need to do this once.</p></details>
+      <details class="qa reveal"><summary>Does Core Monitor send any data?</summary><p>No. The app has no network code and collects nothing. All readings stay on your Mac, and the source is on GitHub.</p></details>
+      <details class="qa reveal"><summary>How is it different from Activity Monitor?</summary><p>Activity Monitor shows how much CPU an app uses. Core Monitor shows where it runs: Super, Performance or Efficiency cores, the clock of each core, the QoS of each app&#x27;s busiest threads, measured power and instructions per cycle for apps you pin, GPU time per app, and a live floor plan of your chip.</p></details>
+      <details class="qa reveal"><summary>Can I watch a local LLM or a 3D render with it?</summary><p>Yes. Pin the app, such as Ollama, LM Studio or Blender, and Core Monitor measures it every second: its split across core types, GPU share, memory, power and energy. Open it in the Inspector for threads, files and ports, energy and a 3-second stack sample.</p></details>
+      <details class="qa reveal"><summary>Does it show fan speeds?</summary><p>Not yet. It shows chip, SSD and battery temperatures, macOS&#x27;s thermal pressure, and when clocks drop under sustained load. Fan data is planned for a future release.</p></details>
     </div>
   </div>
 </section>
@@ -483,7 +527,7 @@ open "build/Core Monitor.app"</code>
 </section>
 
 <div class="final">
-  <img src="img/icon.png" alt="Core Monitor icon" class="reveal">
+  <img src="img/icon.png" alt="Core Monitor icon" class="reveal" width="256" height="256" loading="lazy" decoding="async">
   <h2 class="reveal" style="margin:0 auto">Meet your chip.</h2>
   <p class="sub reveal">Free, and no account. No admin password is needed either.</p>
   <div class="cta reveal"><a class="btn btn-light btn-big dl" href="https://github.com/VasiHemanth/core-monitor/releases/latest/download/CoreMonitor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a></div>
@@ -608,7 +652,7 @@ if (!reduce) setInterval(step, 700); else { for (let k = 0; k < 6; k++) step(); 
 // ---- pin and inspect: two real captures ----
 const cases = {
   blender: {
-    insp: "img/insp-blender.jpg", pin: "img/pin-blender.jpg",
+    insp: "img/insp-blender.webp", pin: "img/pin-blender.webp",
     inspAlt: "Inspector overview for a Blender render: 551% CPU, 7.55 W, 3.7 GB, 31 busy threads, IPC 3.06, 29% Super and 71% Efficiency",
     pinAlt: "Pinned Blender card: split across core types, power, energy, IPC and threads inside",
     list: [
@@ -620,7 +664,7 @@ const cases = {
     cap: "Captured on a MacBook Air (M5, 32 GB) during a Blender 5.1 Cycles render.",
   },
   llm: {
-    insp: "img/insp-llm.jpg", pin: "img/pin-llm.jpg",
+    insp: "img/insp-llm.webp", pin: "img/pin-llm.webp",
     inspAlt: "Inspector overview for the Ollama model runner: 90% of the GPU, 21.2 GB memory, 48% CPU, 0.10 W, all on efficiency cores",
     pinAlt: "Pinned Ollama card: 3 processes, 56 threads, 21.2 GB, 90% of CPU time on efficiency cores",
     list: [
@@ -644,8 +688,8 @@ function showCase(k) {
   $("caseCap").textContent = c.cap;
 }
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => showCase(b.dataset.s)));
-showCase("blender");
-new Image().src = cases.llm.insp; new Image().src = cases.llm.pin;
+showCase("llm");
+new Image().src = cases.blender.insp; new Image().src = cases.blender.pin;
 
 // ---- analytics, only after consent ----
 // Google Analytics 4 and Microsoft Clarity load only when the visitor accepts.
