@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core Monitor · See where every thread runs on Apple silicon</title>
-<meta name="description" content="A native macOS app that shows which cores macOS puts each app on, how the clocks respond, and when a fanless Mac starts to hold back.">
+<meta name="description" content="A native macOS app that shows which cores macOS puts each app on, how the clocks respond, and when heat starts to hold your Mac back.">
 <meta property="og:title" content="Core Monitor">
 <meta property="og:description" content="See where every thread runs on your Apple silicon Mac.">
 <meta property="og:image" content="https://vasihemanth.github.io/core-monitor/img/window-dark.jpg">
@@ -258,12 +258,12 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <span class="eyebrow"><i></i>Free · native Swift · for Apple silicon Macs</span>
     <h1>See where every<br><span class="grad">thread runs.</span></h1>
-    <p class="lede">Core Monitor shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when a fanless Mac starts to hold back.</p>
+    <p class="lede">Core Monitor shows which cores macOS puts each app on and why, how the clocks respond, what an app costs in energy, and when heat starts to hold your Mac back.</p>
     <div class="cta">
       <a class="btn btn-light btn-big dl" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download for Mac</a>
       <a class="btn btn-ghost btn-big" href="#features">See what it shows</a>
     </div>
-    <p class="fine">macOS 14 or later · Apple silicon (M1 to M6) · about 1 MB</p>
+    <p class="fine">MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio · Apple silicon (M1 to M6) · macOS 14 or later · about 1 MB</p>
 
     <div class="stage reveal">
       <div class="chip" id="chip">
@@ -367,8 +367,8 @@ footer a:hover{color:var(--ink)}
     <div class="during reveal">
       <div class="dtxt">
         <div class="kicker" style="color:var(--eff)">During the render</div>
-        <h3>See a fanless Mac pace itself.</h3>
-        <p>Half a minute into a Cycles render on a MacBook Air, thermal pressure reached Heavy. macOS held the Super cores near 1.4 GHz, well under their 4.46 GHz peak, while the efficiency cores kept running at 2.2 GHz and took most of the work.</p>
+        <h3>See your Mac pace itself under heat.</h3>
+        <p>Half a minute into a Cycles render on a MacBook Air, thermal pressure reached Heavy. macOS held the Super cores near 1.4 GHz, well under their 4.46 GHz peak, while the efficiency cores kept running at 2.2 GHz and took most of the work. On a MacBook Pro the fans carry more of that heat away, and the same view shows how long it holds its clocks and when it starts to give ground.</p>
       </div>
       <img src="img/clusters-blender.jpg" alt="Super cluster at 78% load and 1.38 GHz, efficiency cluster at 85% and 2.22 GHz, during a Blender render">
     </div>
@@ -408,7 +408,7 @@ footer a:hover{color:var(--ink)}
       </div>
     </div>
     <div class="mini">
-      <div class="m reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><h4>Temperatures and throttling</h4><p>Hottest and average of the on-die sensors, SSD and battery, plus macOS's own thermal pressure. See the moment a fanless Mac starts trimming clocks.</p></div>
+      <div class="m reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg><h4>Temperatures and throttling</h4><p>Hottest and average of the on-die sensors, SSD and battery, plus macOS's own thermal pressure. See the moment your Mac starts trimming clocks, whether it's a fanless MacBook Air or a MacBook Pro deep into a long render.</p></div>
       <div class="m reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></svg><h4>Battery, as macOS sees it</h4><p>Maximum capacity and condition matching System Information, cycle count, and which apps are holding your Mac awake.</p></div>
       <div class="m reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg><h4>Load test built in</h4><p>Start background or normal busy loops and watch the scheduler place them. They stop on their own, even if the app is force-quit.</p></div>
       <div class="m reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 17v5M5 3h14l-2 7H7z"/><path d="M7 10l-2 7h14l-2-7"/></svg><h4>Pins that remember</h4><p>Pin Blender, Xcode or anything else. Pins survive restarts and show measured numbers whenever that app is running.</p></div>

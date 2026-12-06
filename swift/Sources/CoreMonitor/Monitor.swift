@@ -19,7 +19,7 @@ struct FocusPoint: Identifiable {
 struct CoolingStatus {
     var throttling = false
     var headline = "No sustained load"
-    var detail = "Clocks are free to rise. Run a long job, like a Blender render, to see how this fanless Mac handles heat."
+    var detail = "Clocks are free to rise. Run a long job, like a Blender render, to see how long this Mac holds its clocks."
     var sustainedSeconds = 0
 }
 
@@ -306,10 +306,13 @@ final class Monitor: ObservableObject {
 
     /// A cluster under sustained load (over 80% for 20 s or more) whose clock has
     /// fallen more than 10% below the best it reached early in that stretch is
-    /// being held back, which on a fanless Mac means heat.
+    /// being held back by heat or power limits.
     private func updateCooling() {
         let now = Date()
         var c = CoolingStatus()
+        c.detail = info.isFanless
+            ? "Clocks are free to rise. Run a long job, like a Blender render, to see how this fanless Mac handles heat."
+            : "Clocks are free to rise. Run a long job, like a Blender render, to see how long this Mac holds its clocks."
         var lines: [(Cluster, Int, Int)] = []   // cluster, seconds, drop %
         for cl in [Cluster.perf, .eff] {
             guard load(cl) > 80, let mhz = mhz(cl) else {
@@ -329,7 +332,9 @@ final class Monitor: ObservableObject {
             if worst.1 >= 20 && worst.2 >= 10 {
                 c.throttling = true
                 c.headline = "Throttling: \(name) clock down \(worst.2)%"
-                c.detail = "After \(Self.duration(worst.1)) of heavy load the \(name) cores have slowed from their early peak. With no fan, the chip trades speed for temperature."
+                c.detail = "After \(Self.duration(worst.1)) of heavy load the \(name) cores have slowed from their early peak. " + (info.isFanless
+                    ? "With no fan, the chip trades speed for temperature."
+                    : "Even with the fans running, macOS is trading some speed to keep the chip within its limits.")
             } else {
                 c.headline = "Sustained load, \(Self.duration(worst.1))"
                 c.detail = "The \(name) cores are busy and still holding their clock. A long render will show whether that lasts."
