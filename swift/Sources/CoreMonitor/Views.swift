@@ -83,13 +83,17 @@ struct ContentView: View {
         let pal = Palette(scheme)
         VStack(alignment: .leading, spacing: 14) {
             header(pal)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Right now").font(.system(size: 12)).foregroundStyle(pal.mute)
+                Text(m.insight.title).font(.system(size: 13, weight: .semibold))
+                Text(m.insight.body).font(.system(size: 12)).foregroundStyle(pal.mute).lineLimit(1).truncationMode(.tail).help(m.insight.body)
+            }
+            .padding(.top, -4)
             HStack(alignment: .top, spacing: 14) {
                 VStack(spacing: 14) {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(m.info.levels, id: \.index) { ClusterCard(level: $0).frame(maxHeight: .infinity) }
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    CPUStrip()
                 }
                 VStack(spacing: 14) {
                     CoolingCard()
@@ -152,31 +156,6 @@ struct ContentView: View {
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(pal.well, in: Capsule())
-        }
-    }
-}
-
-// MARK: - CPU graph strip
-
-/// One slim graph for the whole CPU, under the core-type cards, with the
-/// "Right now" explanation as its header line.
-struct CPUStrip: View {
-    @EnvironmentObject var m: Monitor
-    @Environment(\.colorScheme) private var scheme
-    @State private var showClock = false
-
-    var body: some View {
-        let pal = Palette(scheme)
-        let i = m.insight
-        Card(padding: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(i.title).font(.system(size: 13, weight: .semibold))
-                    Text(i.body).font(.system(size: 12)).foregroundStyle(pal.mute).lineLimit(1).truncationMode(.tail)
-                        .help(i.body)
-                }
-                CPUHistoryChart(showClock: $showClock, height: 78)
-            }
         }
     }
 }
@@ -288,6 +267,8 @@ struct ClusterCard: View {
                                  hue: hue, tall: tall)
                     }
                 }
+                Spacer(minLength: 0)
+                HistoryChart(points: level.index < m.histLevels.count ? m.histLevels[level.index] : [], hue: hue)
             }
         }
     }
@@ -389,7 +370,7 @@ struct HistoryChart: View {
             .chartXScale(domain: (max(0, (points.last?.id ?? 0) - 89))...max(90, points.last?.id ?? 0))
             .chartXAxis(.hidden)
             .chartYAxis { AxisMarks(values: [0, 50, 100]) { _ in AxisGridLine().foregroundStyle(pal.line) } }
-            .frame(minHeight: 64, maxHeight: 220)
+            .frame(height: 64)
             HStack(spacing: 12) {
                 legend(hue, "load", dashed: false, pal)
                 legend(pal.ink.opacity(0.55), "clock, % of top", dashed: true, pal)
