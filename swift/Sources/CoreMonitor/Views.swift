@@ -17,7 +17,12 @@ struct Palette {
     var mute: Color { dark ? Color(hex: 0x8C93A1) : Color(hex: 0x646B78) }
 
     static let perf = Color(hex: 0xFF7A1A)
-    static let eff = Color(hex: 0x3D7BFF)
+    /// Blue for efficiency cores; amber for the Performance cores on M5 Pro and Max.
+    static var eff: Color { ChipNames.lowIsEfficiency ? Color(hex: 0x3D7BFF) : Color(hex: 0xF2C14E) }
+
+    static let gpu = Color(hex: 0xC9CED8)
+    static let neural = Color(hex: 0x12A594)
+    static let memory = Color(hex: 0x9B5DE5)
 
     static func cluster(_ c: Cluster) -> Color { c == .perf ? perf : eff }
 
@@ -66,6 +71,8 @@ struct Card<Content: View>: View {
 struct ContentView: View {
     @EnvironmentObject var m: Monitor
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.openWindow) private var openWindow
+    @State private var showGPU = false
 
     var body: some View {
         let pal = Palette(scheme)
@@ -102,16 +109,34 @@ struct ContentView: View {
     private func header(_ pal: Palette) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text("Core Monitor").font(.system(size: 30, weight: .bold, design: .rounded))
-            Text([m.info.product, "\(m.info.cpuCores)-core CPU (\(m.info.nPerf) \(m.info.perfName) + \(m.info.nEff) efficiency)",
+            Text([m.info.product, "\(m.info.cpuCores)-core CPU (\(m.info.nPerf) \(m.info.perfName) + \(m.info.nEff) \(m.info.lowName.lowercased()))",
                   m.info.gpuCores.map { "\($0)-core GPU" }, "\(m.info.memGB) GB"].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 13)).foregroundStyle(pal.mute)
             Spacer()
-            HStack(spacing: 6) {
-                Image(systemName: "cube.transparent").font(.system(size: 11)).foregroundStyle(pal.mute)
-                Text("GPU \(m.snap.gpuUtil.map { "\(Int($0))%" } ?? "–")").font(.system(size: 13, weight: .medium)).monospacedDigit()
+            Button { showGPU.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "cube.transparent").font(.system(size: 11)).foregroundStyle(pal.mute)
+                    Text("GPU \(m.snap.gpuUtil.map { "\(Int($0))%" } ?? "–")").font(.system(size: 13, weight: .medium)).monospacedDigit()
+                    Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(pal.mute)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(pal.well, in: Capsule())
+                .contentShape(Capsule())
             }
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(pal.well, in: Capsule())
+            .buttonStyle(.plain).focusEffectDisabled()
+            .help("GPU details")
+            .popover(isPresented: $showGPU, arrowEdge: .bottom) { GPUPopover().environmentObject(m) }
+            Button { openWindow(id: "chip") } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "cpu").font(.system(size: 11))
+                    Text("Chip view").font(.system(size: 13, weight: .medium))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(pal.well, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain).focusEffectDisabled()
+            .help("Open the live floor plan of this chip")
             HStack(spacing: 6) {
                 Circle().fill(m.snap.loads.isEmpty ? pal.mute : Color(hex: 0x30A46C)).frame(width: 8, height: 8)
                 Text(m.snap.loads.isEmpty ? "Starting" : "Live").font(.system(size: 13, weight: .medium))
@@ -132,7 +157,7 @@ struct ClusterCard: View {
     var body: some View {
         let pal = Palette(scheme)
         let hue = Palette.cluster(cluster)
-        let name = cluster == .perf ? "\(m.info.perfName) cluster" : "Efficiency cluster"
+        let name = cluster == .perf ? "\(m.info.perfName) cluster" : "\(m.info.lowName) cluster"
         let ids = Array(m.ids(cluster))
         let columns = cluster == .perf ? 2 : 3
         Card(fill: true) {
@@ -157,7 +182,7 @@ struct ClusterCard: View {
                 ClockGauge(cluster: cluster)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
                     ForEach(Array(ids.enumerated()), id: \.element) { n, id in
-                        CoreTile(label: "\(cluster == .perf ? m.info.perfName : "Eff") \(n)", cpu: id,
+                        CoreTile(label: "\(cluster == .perf ? m.info.perfName : (ChipNames.lowIsEfficiency ? "Eff" : "Perf")) \(n)", cpu: id,
                                  load: id < m.snap.loads.count ? m.snap.loads[id] : 0,
                                  mhz: id < m.snap.coreMHz.count ? m.snap.coreMHz[id] : nil,
                                  hue: hue, tall: cluster == .perf)
@@ -465,7 +490,7 @@ struct ProcessList: View {
                 } else if let c = cluster {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(Palette.cluster(c)).frame(width: 8, height: 8)
-                        Text(c == .eff ? "Efficiency only" : "\(m.info.perfName) first")
+                        Text(c == .eff ? "\(m.info.lowName) only" : "\(m.info.perfName) first")
                     }
                 } else { Text("Cluster") }
             }
@@ -558,7 +583,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(m.info.chip).font(.system(size: 13, weight: .semibold))
             clusterRow(.perf, "\(m.info.perfName)", pal)
-            clusterRow(.eff, "Efficiency", pal)
+            clusterRow(.eff, m.info.lowName, pal)
             HStack {
                 Text("GPU").font(.system(size: 12))
                 Spacer()
@@ -599,6 +624,7 @@ struct MenuPanel: View {
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 .buttonStyle(Pill(tint: pal.ink))
+                Button("Chip view") { openWindow(id: "chip"); NSApp.activate(ignoringOtherApps: true) }.buttonStyle(Pill(tint: pal.mute))
                 SettingsLink { Text("Settings") }.buttonStyle(Pill(tint: pal.mute))
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(Pill(tint: pal.mute))

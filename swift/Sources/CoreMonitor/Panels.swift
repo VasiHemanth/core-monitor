@@ -159,7 +159,7 @@ struct PinnedPanel: View {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Pinned").font(.system(size: 15, weight: .semibold))
-                        Text("Pin an app from the list, like Blender, to measure how it uses the chip: its real split between \(m.info.perfName) and efficiency cores, its power draw and its memory.")
+                        Text("Pin an app from the list, like Blender, to measure how it uses the chip: its real split between \(m.info.perfName) and \(m.info.lowName.lowercased()) cores, its power draw and its memory.")
                             .font(.system(size: 12)).foregroundStyle(pal.mute).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -228,7 +228,7 @@ struct FocusCard: View {
                 HStack {
                     Text("\(m.info.perfName) \(Int((share * 100).rounded()))%").foregroundStyle(Palette.perf)
                     Spacer()
-                    Text("Efficiency \(Int(((1 - share) * 100).rounded()))%").foregroundStyle(Palette.eff)
+                    Text("\(m.info.lowName) \(Int(((1 - share) * 100).rounded()))%").foregroundStyle(Palette.eff)
                 }
                 .font(.system(size: 11, weight: .semibold))
                 Text(f.measuredPids < f.pids ? "Measured for \(f.measuredPids) of \(f.pids) processes" : "Measured CPU time per cluster")
@@ -297,7 +297,7 @@ struct FocusCard: View {
             ForEach(pts) { p in
                 let share = p.superShare ?? 0
                 BarMark(x: .value("t", p.id), y: .value("Super", p.cpu * share)).foregroundStyle(Palette.perf)
-                BarMark(x: .value("t", p.id), y: .value("Efficiency", p.cpu * (1 - share))).foregroundStyle(Palette.eff)
+                BarMark(x: .value("t", p.id), y: .value("Low", p.cpu * (1 - share))).foregroundStyle(Palette.eff)
             }
         }
         .chartXScale(domain: lo...hi)
@@ -380,9 +380,9 @@ struct ThisMacView: View {
             section("Detected on this Mac", pal, [
                 ("Model", i.product),
                 ("Chip", i.chip),
-                ("CPU", "\(i.cpuCores) cores: \(i.nPerf) \(i.perfName) + \(i.nEff) efficiency"),
+                ("CPU", "\(i.cpuCores) cores: \(i.nPerf) \(i.perfName) + \(i.nEff) \(i.lowName.lowercased())"),
                 ("\(i.perfName) cluster", [i.pMaxMHz.map { "up to \(ghz($0))" }, i.pL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
-                ("Efficiency cluster", [i.eMaxMHz.map { "up to \(ghz($0))" }, i.eL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
+                ("\(i.lowName) cluster", [i.eMaxMHz.map { "up to \(ghz($0))" }, i.eL2MB.map { "\($0) MB L2" }].compactMap { $0 }.joined(separator: " · ")),
                 ("GPU", i.gpuCores.map { "\($0) cores" } ?? "Unknown"),
                 ("Memory", "\(i.memGB) GB unified"),
                 ("Cooling", i.isFanless ? "Passive (no fan)" : "Fan"),

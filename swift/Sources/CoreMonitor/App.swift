@@ -27,6 +27,13 @@ struct CoreMonitorApp: App {
         .defaultSize(width: 1220, height: 960)
         .windowStyle(.hiddenTitleBar)
 
+        Window("Chip view", id: "chip") {
+            ChipWindow()
+                .environmentObject(monitor)
+                .preferredColorScheme(Pref.scheme(appearance))
+        }
+        .defaultSize(width: 1120, height: 720)
+
         WindowGroup("Inspector", id: "inspector", for: Int32.self) { $pid in
             if let pid {
                 InspectorView(pid: pid)
@@ -79,6 +86,10 @@ enum Snapshot2PNG {
                 write(InspectorView(model: model, tab: tab).environmentObject(m).frame(width: 780, height: 600).environment(\.colorScheme, .dark),
                       "\(dir)/inspector-\(tab.lowercased()).png", scale: 1)
             }
+        }
+        if env["CHIP"] != nil {
+            write(ChipWindow().environmentObject(m).frame(width: 1120, height: 720).environment(\.colorScheme, .dark), "\(dir)/chip-plan.png", scale: 1)
+            write(GPUPopover().environmentObject(m).environment(\.colorScheme, .dark).background(Color(hex: 0x1E2026)), "\(dir)/gpu-popover.png")
         }
         for scheme in [ColorScheme.light, .dark] {
             let name = scheme == .dark ? "dark" : "light"

@@ -42,7 +42,7 @@ struct SplitMini: View {
                 .clipShape(Capsule())
             }
             .frame(height: 5)
-            Text("\(m.info.perfName) \(Int((share * 100).rounded()))% · Eff \(Int(((1 - share) * 100).rounded()))%")
+            Text("\(m.info.perfName) \(Int((share * 100).rounded()))% · \(ChipNames.lowIsEfficiency ? "Eff" : "Perf") \(Int(((1 - share) * 100).rounded()))%")
                 .font(.system(size: 10)).foregroundStyle(pal.mute).lineLimit(1)
         }
     }
@@ -119,7 +119,7 @@ struct TreeRowView: View {
                     let c: Cluster = n.dominant == .background ? .eff : .perf
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(Palette.cluster(c)).frame(width: 8, height: 8)
-                        Text(c == .eff ? "Efficiency only" : "\(m.info.perfName) first")
+                        Text(c == .eff ? "\(m.info.lowName) only" : "\(m.info.perfName) first")
                     }
                 }
             }

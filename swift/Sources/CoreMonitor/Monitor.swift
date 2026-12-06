@@ -33,6 +33,7 @@ final class Monitor: ObservableObject {
     @Published private(set) var snap = Snapshot()
     @Published private(set) var histE: [HistoryPoint] = []
     @Published private(set) var histP: [HistoryPoint] = []
+    @Published private(set) var histG: [HistoryPoint] = []
     @Published var selected: Int32?
     @Published private(set) var loopsRunning = 0
     @Published private(set) var loopKind = ""
@@ -216,6 +217,8 @@ final class Monitor: ObservableObject {
         histP.append(HistoryPoint(id: tickCount, load: load(.perf), clock: clockPercent(.perf)))
         if histE.count > 90 { histE.removeFirst(histE.count - 90) }
         if histP.count > 90 { histP.removeFirst(histP.count - 90) }
+        histG.append(HistoryPoint(id: tickCount, load: s.gpuUtil ?? 0, clock: s.gpuActive ?? 0))
+        if histG.count > 90 { histG.removeFirst(histG.count - 90) }
         if selected == nil || !s.procs.contains(where: { $0.pid == selected }) {
             selected = s.procs.first?.pid
         }
@@ -257,7 +260,7 @@ final class Monitor: ObservableObject {
         let ec = clockPercent(.eff), pc = clockPercent(.perf)
         if e > 70 && ec < 60 && ec > 0 {
             return ("Busy but clocked low",
-                    "The efficiency cores are at \(Int(e))% load yet only \(Int(ec))% of their top clock. That's background work: macOS runs it at its most power-efficient frequency, not its fastest.")
+                    "The \(info.lowName.lowercased()) cores are at \(Int(e))% load yet only \(Int(ec))% of their top clock. That's background work: macOS runs it at its most power-efficient frequency, not its fastest.")
         }
         if p > 85 && pc < 85 && pc > 0 {
             return ("All-core clock",
@@ -265,11 +268,11 @@ final class Monitor: ObservableObject {
         }
         if p > 40 && e > 40 {
             return ("Both clusters working",
-                    "More threads want to run than the \(info.perfName) cores can hold, so the scheduler spills them onto efficiency cores instead of making them wait.")
+                    "More threads want to run than the \(info.perfName) cores can hold, so the scheduler spills them onto \(info.lowName.lowercased()) cores instead of making them wait.")
         }
         if p < 15 && e > 25 {
             return ("Background hum",
-                    "Your \(info.perfName) cores are mostly asleep while system daemons run on the efficiency cores. This is what an idle Mac looks like.")
+                    "Your \(info.perfName) cores are mostly asleep while system daemons run on the \(info.lowName.lowercased()) cores. This is what an idle Mac looks like.")
         }
         return ("Waiting for work",
                 "Start a load test to see where macOS puts each kind of thread and how the clocks respond.")
@@ -297,7 +300,7 @@ final class Monitor: ObservableObject {
             lines.append((cl, secs, drop))
         }
         if let worst = lines.max(by: { $0.2 < $1.2 }) {
-            let name = worst.0 == .perf ? info.perfName : "efficiency"
+            let name = worst.0 == .perf ? info.perfName : info.lowName.lowercased()
             c.sustainedSeconds = worst.1
             if worst.1 >= 20 && worst.2 >= 10 {
                 c.throttling = true

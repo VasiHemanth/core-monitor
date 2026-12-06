@@ -31,19 +31,28 @@ enum QoS: Int, CaseIterable, Comparable {
     }
 
     var why: String {
-        switch self {
+        let hi = ChipNames.high, lo = ChipNames.low.lowercased()
+        return switch self {
         case .background:
-            "Kept on the efficiency cores even when the Super cores are idle, so it never costs you speed, heat or battery."
+            "Kept on the \(lo) cores even when the \(hi) cores are idle, so it never costs you speed, heat or battery."
         case .utility:
             "Long-running work such as builds and exports. It can use any core but yields to work you're waiting on."
         case .standard:
-            "No class was set. It lands on Super cores when one is free and spills to efficiency cores when not."
+            "No class was set. It lands on \(hi) cores when one is free and spills to \(lo) cores when not."
         case .initiated:
-            "Something you clicked and are waiting on. It prefers Super cores and can preempt lower classes."
+            "Something you clicked and are waiting on. It prefers \(hi) cores and can preempt lower classes."
         case .interactive:
             "UI, compositor and audio threads. Highest priority: they preempt everything below so scrolling and typing stay smooth."
         }
     }
+}
+
+/// Cluster names as macOS reports them: "Super" and "Efficiency" on M5,
+/// "Super" and "Performance" on M5 Pro and Max, which have no efficiency cores.
+enum ChipNames {
+    static var high = "Performance"
+    static var low = "Efficiency"
+    static var lowIsEfficiency: Bool { low == "Efficiency" }
 }
 
 struct ProcRow: Identifiable, Hashable {
@@ -84,6 +93,9 @@ struct ChipInfo {
     var nPerf = 0
     var nEff = 0
     var perfName = "Performance"
+    var lowName = "Efficiency"     // "Performance" on M5 Pro and Max
+    var pClusters = 1
+    var lowClusters = 1
     var memGB = 0
     var model = ""
     var product = "Mac"           // e.g. "MacBook Air (13-inch, M5)"
@@ -414,6 +426,11 @@ final class Sampler {
         i.nPerf = sysctlInt("hw.perflevel0.physicalcpu") ?? 0
         i.nEff = sysctlInt("hw.perflevel1.physicalcpu") ?? 0
         i.perfName = sysctlString("hw.perflevel0.name") ?? i.perfName
+        i.lowName = sysctlString("hw.perflevel1.name") ?? i.lowName
+        i.pClusters = max(1, i.nPerf / max(1, sysctlInt("hw.perflevel0.cpusperl2") ?? i.nPerf))
+        i.lowClusters = max(1, i.nEff / max(1, sysctlInt("hw.perflevel1.cpusperl2") ?? i.nEff))
+        ChipNames.high = i.perfName
+        ChipNames.low = i.lowName
         i.memGB = Int((Double(sysctlInt("hw.memsize") ?? 0) / 1_073_741_824).rounded())
         i.model = sysctlString("hw.model") ?? ""
         i.os = sysctlString("kern.osproductversion") ?? ""

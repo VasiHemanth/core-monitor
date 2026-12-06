@@ -300,7 +300,7 @@ struct InspectorView: View {
                 HStack {
                     Text("\(m.info.perfName) \(Int((share * 100).rounded()))% of CPU time").foregroundStyle(Palette.perf)
                     Spacer()
-                    Text("Efficiency \(Int(((1 - share) * 100).rounded()))%").foregroundStyle(Palette.eff)
+                    Text("\(m.info.lowName) \(Int(((1 - share) * 100).rounded()))%").foregroundStyle(Palette.eff)
                 }
                 .font(.system(size: 12, weight: .semibold))
             }

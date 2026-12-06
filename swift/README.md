@@ -62,6 +62,17 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 - **Power card**: battery charge, time left, power draw on battery, cycle count and health (full-charge vs design capacity), plus the apps holding the Mac or display awake.
 - **Filters**: All, Mine, System, Using GPU, Holding awake.
 
+## Chip view and GPU details
+
+- **GPU details**: click GPU in the header. You get busy % with a 60 s graph, the apps using the GPU, and the core count.
+- **Chip view**: open it from the header, the menu bar or the GPU popover. It's a stylized floor plan generated from the detected layout: one die on M5, a CPU die beside a GPU die on M5 Pro and Max.
+  - **Whole Mac:** cores fill with live load and show their clocks, and GPU cells light with GPU busy %.
+  - **A pinned app:** the floor plan lights by that app's measured share of each cluster and its GPU share.
+  - **Floor plan / 3D:** the 3D view tilts the die with its activity layer lifted above it. Drag to rotate.
+
+  Block positions are illustrative, since Apple doesn't publish them; counts come from the Mac.
+- **Cluster names** come from macOS (`hw.perflevel1.name`): "Efficiency" on M5, "Performance" on M5 Pro and Max, which have no efficiency cores.
+
 ## Checks from the command line
 
 ```bash
