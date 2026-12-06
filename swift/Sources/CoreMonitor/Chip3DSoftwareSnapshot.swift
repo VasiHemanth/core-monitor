@@ -5,7 +5,7 @@ import SceneKit
 /// Headless sessions can lack a Metal device. Render the same SceneKit scene into
 /// a software framebuffer, without requiring a window or display connection.
 enum Chip3DSoftwareSnapshot {
-    static func render(scene: SCNScene, camera: SCNNode, size: CGSize) throws -> NSImage {
+    static func render(scene: SCNScene, camera: SCNNode, size: CGSize) throws -> CGImage {
         let attributes: [NSOpenGLPixelFormatAttribute] = [
             UInt32(NSOpenGLPFAOpenGLProfile), UInt32(NSOpenGLProfileVersion3_2Core),
             UInt32(NSOpenGLPFARendererID), UInt32(kCGLRendererGenericFloatID),
@@ -69,8 +69,7 @@ enum Chip3DSoftwareSnapshot {
             memcpy(a, b, stride)
             memcpy(b, scratch, stride)
         }
-        let image = NSImage(size: size)
-        image.addRepresentation(bitmap)
+        guard let image = bitmap.cgImage else { throw Chip3DSnapshot.Failure.pngEncoding }
         return image
     }
 }

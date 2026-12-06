@@ -42,16 +42,17 @@ enum Chip3DSnapshot {
                              zoom: 1, aspect: size.width / size.height)
         model.update(values, selected: nil, animated: false)
         SCNTransaction.flush()
-        let image: NSImage
+        let bitmap: CGImage?
         if let device = MTLCreateSystemDefaultDevice() {
             let renderer = SCNRenderer(device: device, options: nil)
             renderer.scene = model.scene
             renderer.pointOfView = model.camera
-            image = renderer.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X)
+            let image = renderer.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X)
+            bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         } else {
-            image = try Chip3DSoftwareSnapshot.render(scene: model.scene, camera: model.camera, size: size)
+            bitmap = try Chip3DSoftwareSnapshot.render(scene: model.scene, camera: model.camera, size: size)
         }
-        guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+        guard let bitmap,
               let png = NSBitmapImageRep(cgImage: bitmap).representation(using: .png, properties: [:]) else {
             throw Failure.pngEncoding
         }
@@ -384,6 +385,20 @@ private final class Chip3DScene {
         return node
     }
 
+    /// Rasterize directly into an explicit bitmap so texture resolution and
+    /// appearance are independent of the current window and backing scale.
+    private static func texture(size: CGSize, draw: (CGRect) -> Void) -> CGImage? {
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width),
+            pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32),
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        draw(CGRect(origin: .zero, size: size))
+        NSGraphicsContext.restoreGraphicsState()
+        return bitmap.cgImage
+    }
+
     private func marking(_ text: String, on parent: SCNNode, x: Double, y: Double, z: Double,
                          size: Double = 0.15, color: UInt32 = 0xA3ACBD) {
         let ink = Self.color(color)
@@ -391,9 +406,8 @@ private final class Chip3DScene {
         let line = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: ink])
         let bounds = line.size()
         let canvas = CGSize(width: ceil(bounds.width) + 4, height: ceil(bounds.height) + 4)
-        let image = NSImage(size: canvas, flipped: false) { _ in
+        let image = Self.texture(size: canvas) { _ in
             line.draw(at: CGPoint(x: 2, y: 2))
-            return true
         }
         let plane = SCNPlane(width: size * canvas.width / bounds.height, height: size * canvas.height / bounds.height)
         let material = SCNMaterial()
@@ -413,8 +427,8 @@ private final class Chip3DScene {
     private enum Engraving: Hashable {
         case pipeline, quadrants, efficiency, gpu, acceleratedGPU, neural, cache
 
-        func makeImage() -> NSImage {
-            NSImage(size: CGSize(width: 128, height: 128), flipped: false) { bounds in
+        func makeImage() -> CGImage? {
+            Chip3DScene.texture(size: CGSize(width: 128, height: 128)) { bounds in
                 NSColor(white: 0.42, alpha: 1).setFill()
                 bounds.fill()
                 func cell(_ x: Int, _ y: Int, _ w: Int, _ h: Int) {
@@ -440,11 +454,10 @@ private final class Chip3DScene {
                 case .cache:
                     for i in 0..<22 { cell(1 + 6 * i, 8, 3, 112) }
                 }
-                return true
             }
         }
     }
-    private var engravings: [Engraving: NSImage] = [:]
+    private var engravings: [Engraving: CGImage] = [:]
 
     private func tile(_ block: ChipBlock, reading: Reading = .none, color: NSColor, on parent: SCNNode? = nil,
                       width: Double, height: Double, depth: Double, x: Double, y: Double, z: Double) {
