@@ -122,6 +122,7 @@ struct ChipInfo {
     var cpuSummary: String { levels.map { "\($0.cores) \($0.index == 0 ? $0.name : $0.name.lowercased())" }.joined(separator: " + ") }
     var eMaxMHz: Double?
     var pMaxMHz: Double?
+    var gpuMaxMHz: Double?
 }
 
 struct Snapshot {
@@ -131,6 +132,7 @@ struct Snapshot {
     var pMHz: Double?
     var gpuUtil: Double?
     var gpuActive: Double?
+    var gpuMHz: Double?
     var procs: [ProcRow] = []         // every process, busiest first
     var tree: [TreeNode] = []         // processes grouped by app and parent
     var awake: [AwakeHold] = []       // apps holding the Mac or display awake
@@ -231,6 +233,7 @@ final class ClockReader {
     private var prev: CFDictionary
     let eTable: [Double]
     let pTable: [Double]
+    let gpuTable: [Double]
 
     init?() {
         guard let h = dlopen("/usr/lib/libIOReport.dylib", RTLD_NOW) else { return nil }
@@ -260,15 +263,15 @@ final class ClockReader {
         stateCount = count; stateName = sname; stateResidency = res
         sub = s; subChannels = sc; prev = first
         let tables = ClockReader.frequencyTables()
-        eTable = tables.e; pTable = tables.p
+        eTable = tables.e; pTable = tables.p; gpuTable = tables.gpu
     }
 
     /// Frequency tables (MHz) from the power manager node in the I/O registry.
     /// Each entry is a (frequency, voltage) pair of UInt32s.
-    private static func frequencyTables() -> (e: [Double], p: [Double]) {
+    private static func frequencyTables() -> (e: [Double], p: [Double], gpu: [Double]) {
         var found: [String: [Double]] = [:]
         var it: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceNameMatching("pmgr"), &it) == KERN_SUCCESS else { return ([], []) }
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceNameMatching("pmgr"), &it) == KERN_SUCCESS else { return ([], [], []) }
         defer { IOObjectRelease(it) }
         while case let s = IOIteratorNext(it), s != 0 {
             defer { IOObjectRelease(s) }
@@ -284,7 +287,10 @@ final class ClockReader {
                 found[k] = raw.map { $0 > 1e8 ? $0 / 1e6 : $0 / 1e3 }
             }
         }
-        return (found["voltage-states1-sram"] ?? [], found["voltage-states5-sram"] ?? [])
+        // The GPU table starts with an "off" entry of 0 and is stored in Hz (checked on M5:
+        // states P1-P12 map to 338-1578 MHz, and a Metal render runs at P7-P12).
+        let gpu = found["voltage-states9-sram"] ?? found["voltage-states9"] ?? []
+        return (found["voltage-states1-sram"] ?? [], found["voltage-states5-sram"] ?? [], gpu)
     }
 
     private static let idleNames: Set<String> = ["IDLE", "OFF", "DOWN"]
@@ -294,6 +300,7 @@ final class ClockReader {
         var eMHz: Double?
         var pMHz: Double?
         var gpuActive: Double?
+        var gpuMHz: Double?
     }
 
     func sample() -> Reading {
@@ -317,6 +324,12 @@ final class ClockReader {
                 let total = states.reduce(0) { $0 + $1.1 }
                 let idle = states.filter { Self.idleNames.contains($0.0) }.reduce(0) { $0 + $1.1 }
                 if total > 0 { r.gpuActive = 100 * (total - idle) / total }
+                // State "Pn" runs at table entry n.
+                var weighted = 0.0, active = 0.0
+                for (sn, res) in states where sn.hasPrefix("P") {
+                    if let n = Int(sn.dropFirst()), n < gpuTable.count, gpuTable[n] > 0 { weighted += res * gpuTable[n]; active += res }
+                }
+                if active > 0 { r.gpuMHz = weighted / active }
                 continue
             }
             let isCore = sg == "CPU Core Performance States"
@@ -476,6 +489,7 @@ final class Sampler {
         }
         i.eMaxMHz = clocks?.eTable.max()
         i.pMaxMHz = clocks?.pTable.max()
+        i.gpuMaxMHz = clocks?.gpuTable.max()
         info = i
         _ = cpu.sample()
     }
@@ -506,7 +520,7 @@ final class Sampler {
         if let c = clocks {
             let r = c.sample()
             s.clocksAvailable = !c.eTable.isEmpty && !c.pTable.isEmpty
-            s.eMHz = r.eMHz; s.pMHz = r.pMHz; s.gpuActive = r.gpuActive
+            s.eMHz = r.eMHz; s.pMHz = r.pMHz; s.gpuActive = r.gpuActive; s.gpuMHz = r.gpuMHz
             // The kernel numbers efficiency cores first, then performance cores.
             s.coreMHz = (0..<s.loads.count).map { id in
                 id < info.nEff ? r.coreMHz["ECPU\(id)"] : r.coreMHz["PCPU\(id - info.nEff)"]

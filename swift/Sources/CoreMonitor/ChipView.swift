@@ -14,7 +14,7 @@ struct GPUPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("GPU").font(.system(size: 15, weight: .semibold))
-                Text(m.info.gpuCores.map { "\($0) cores" } ?? "").font(.system(size: 12)).foregroundStyle(pal.mute)
+                Text([m.info.gpuCores.map { "\($0) cores" }, m.snap.gpuMHz.map { ghz($0) }].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(pal.mute)
                 Spacer()
                 Text(m.snap.gpuUtil.map { "\(Int($0))%" } ?? "–").font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
             }
@@ -129,6 +129,7 @@ struct ChipWindow: View {
             v.loads = info.levels.map { l in (0..<l.cores).map { c in max(0, min(100, 55 + 40 * sin(t / 3 + Double(c) * 0.9 + Double(l.index) * 2))) } }
             v.mhz = info.levels.map { l in Array(repeating: nil, count: l.cores) }
             v.gpu = 45 + 35 * sin(t / 4)
+            v.gpuActive = min(100, v.gpu + 12)
             v.simulated = true
             return v
         }
@@ -148,6 +149,10 @@ struct ChipWindow: View {
             v.mhz = m.info.levels.map { l in l.cpuIDs.map { $0 < m.snap.coreMHz.count ? m.snap.coreMHz[$0] : nil } }
             v.gpu = m.snap.gpuUtil ?? 0
         }
+        v.gpuMHz = m.snap.gpuMHz
+        v.gpuMaxMHz = m.info.gpuMaxMHz
+        v.gpuActive = m.snap.gpuActive
+        if let top = m.snap.procs.filter({ $0.gpu >= 0.5 }).max(by: { $0.gpu < $1.gpu }) { v.gpuTop = (top.name, top.gpu) }
         return v
     }
 
@@ -319,7 +324,7 @@ struct ChipWindow: View {
                 return ("\(l.cores) \(l.name) cores", "\(Int(avg(values.loads[k])))% busy" + clocks,
                         what + " \(l.clusters) cluster\(l.clusters == 1 ? "" : "s")" + (l.l2MB.map { ", \($0) MB of L2 \(l.clusters > 1 ? "each" : "shared")" } ?? "") + ".")
             case .gpu:
-                return ("\(values.info.gpuCores.map(String.init) ?? "") GPU cores", "\(Int(values.gpu))% busy (whole GPU)",
+                return ("\(values.info.gpuCores.map(String.init) ?? "") GPU cores", "\(Int(values.gpu))% busy" + (values.gpuMHz.map { " · \(ghz($0))" } ?? "") + " (whole GPU)",
                         "Graphics, video effects and Metal compute. " + (values.spec?.gpuNeuralAccelerators == true ? "Each core has a Neural Accelerator for AI work. " : "") + "macOS reports one busy figure for the whole GPU, so every core shows the same level.")
             case .neural:
                 return ("Neural Engine" + (values.spec.map { " · \($0.neuralCores) cores" } ?? ""), "No live reading", "Runs Core ML models, such as dictation and photo analysis. macOS gives apps no usage reading for it, so it stays unlit.")
@@ -351,6 +356,10 @@ struct DieValues {
     var loads: [[Double]] = []      // per core level, fastest first
     var mhz: [[Double?]] = []
     var gpu = 0.0
+    var gpuMHz: Double?
+    var gpuMaxMHz: Double?
+    var gpuActive: Double?
+    var gpuTop: (name: String, pct: Double)?
     var spotlight: String?
     var simulated = false
     var gpuCores: Int { max(1, (info.gpuCores ?? spec?.gpuCores ?? 10) / max(1, part.of)) }
@@ -578,7 +587,7 @@ struct DieView: View {
         let cols = n <= 12 ? (n % 6 == 0 ? 6 : 5) : n <= 20 ? (n == 19 ? 5 : 5) : n <= 32 ? 8 : 10
         return VStack(spacing: 8) {
             if withMemory { memoryStrip(top: true) }
-            block(.gpu, caption: "GPU · \(n) cores · \(Int(values.gpu.rounded()))% busy") {
+            block(.gpu, caption: "GPU · \(n) cores · \(Int(values.gpu.rounded()))% busy" + (values.gpuMHz.map { " · \(ghz($0))" } ?? "")) {
                 TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                     let phase = Int(ctx.date.timeIntervalSinceReferenceDate * 4)
                     VStack(spacing: 4) {
@@ -593,6 +602,7 @@ struct DieView: View {
                 }
             }
             .frame(maxHeight: .infinity)
+            if !glowOnly && !compact { gpuStats }
             HStack(spacing: 8) {
                 block(.media) { label("Media") }
                 if !twoDies {
@@ -619,7 +629,7 @@ struct DieView: View {
             RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.gpu.opacity(glowOnly ? 0 : 0.18 + 0.5 * v / 100), lineWidth: 1)
             VStack(spacing: 3) {
                 HStack {
-                    Text(glowOnly || dense || values.gpuCores > 20 ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    Text(glowOnly || dense || values.gpuCores > 40 ? "" : "\(index)").font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Color(hex: 0x8C93A1))
                     Spacer()
                     RoundedRectangle(cornerRadius: 1).fill(Palette.gpu.opacity(glowOnly ? 0 : 0.25 + 0.5 * v / 100)).frame(width: 7, height: 7)
@@ -647,6 +657,29 @@ struct DieView: View {
         }
         .shadow(color: Palette.gpu.opacity(v > 30 ? 0.35 * v / 100 : 0), radius: 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The GPU's own numbers. macOS reports busy time and clock for the whole GPU,
+    /// not per core, so they're shown once for the block rather than on each core.
+    private var gpuStats: some View {
+        HStack(spacing: 0) {
+            gpuStat("Busy", "\(Int(values.gpu.rounded()))%", "of the time")
+            gpuStat("Clock", values.gpuMHz.map { ghz($0) } ?? "–", values.gpuMaxMHz.map { "of \(ghz($0))" } ?? "")
+            gpuStat("Active", values.gpuActive.map { "\(Int($0.rounded()))%" } ?? "–", "powered on")
+            gpuStat("Top app", values.gpuTop.map { String(format: "%.0f%%", $0.pct) } ?? "–", values.gpuTop?.name ?? (values.simulated ? "preview" : "none"))
+        }
+        .padding(.horizontal, 6).padding(.vertical, 5)
+        .background(Color(hex: 0x1A1D23), in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.gpu.opacity(0.18), lineWidth: 1))
+    }
+
+    private func gpuStat(_ k: String, _ v: String, _ sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(k).font(.system(size: 9, weight: .medium)).foregroundStyle(Color(hex: 0x8C93A1))
+            Text(v).font(.system(size: dense ? 11 : 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Color(hex: 0xECEEF2)).lineLimit(1)
+            if !dense { Text(sub).font(.system(size: 9)).foregroundStyle(Color(hex: 0x8C93A1)).lineLimit(1).truncationMode(.tail) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func avgClock(_ m: [Double?]) -> String {

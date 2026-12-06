@@ -16,6 +16,7 @@ To keep it, drag `build/Core Monitor.app` into `/Applications`. It's ad-hoc sign
 | Per-core load | `host_processor_info` | Measured |
 | Per-core and cluster clocks | IOReport clock-state residency, weighted by the power manager's frequency table | Measured. Checked on an M5: with 10 normal-priority busy loops the efficiency cores read their top clock, 3048 MHz. |
 | GPU utilization | IOKit `PerformanceStatistics` | Measured |
+| GPU clock | IOReport GPU performance-state residency, weighted by the GPU frequency table | Measured. Checked on M5: idle runs at P1 = 338 MHz, a Metal Blender render at P7 to P12 = 1084 to 1578 MHz |
 | Busy threads' QoS | `ps -M`, which can read root-owned processes | Measured |
 | Likely cluster | Inferred from QoS: background QoS runs only on efficiency cores, everything else prefers Super cores | Inferred, because macOS doesn't expose per-core placement |
 | Pinned apps: cluster split, power, energy, IPC | Kernel per-process counters (`proc_pid_rusage` v6) | Measured, for processes you own |
