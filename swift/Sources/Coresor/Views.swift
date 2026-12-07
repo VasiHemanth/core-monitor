@@ -16,9 +16,9 @@ struct Palette {
     var ink: Color { dark ? Color(hex: 0xECEEF2) : Color(hex: 0x111318) }
     var mute: Color { dark ? Color(hex: 0x8C93A1) : Color(hex: 0x646B78) }
 
-    static let perf = Color(hex: 0xFF7A1A)
+    static let perf = Color(hex: CoreLevel.fastestAccentRGB)
     /// Blue for efficiency cores; amber for the Performance cores on M5 Pro and Max.
-    static var eff: Color { ChipNames.lowIsEfficiency ? Color(hex: 0x3D7BFF) : Color(hex: 0xF2C14E) }
+    static var eff: Color { ChipNames.lowIsEfficiency ? Color(hex: CoreLevel.efficiencyAccentRGB) : Color(hex: CoreLevel.middleAccentRGB) }
 
     static let gpu = Color(hex: 0xC9CED8)
     static let neural = Color(hex: 0x12A594)
@@ -28,7 +28,7 @@ struct Palette {
 
     /// Fastest tier orange, efficiency cores blue, any middle tier amber.
     static func level(_ l: CoreLevel) -> Color {
-        l.index == 0 ? perf : l.isEfficiency ? Color(hex: 0x3D7BFF) : Color(hex: 0xF2C14E)
+        Color(hex: l.accentRGB)
     }
 
     static func qos(_ q: QoS) -> Color {

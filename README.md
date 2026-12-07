@@ -98,18 +98,33 @@ Everything hardware-specific is detected at launch, so the same build adapts to 
 
 ## Command-line process inspector
 
-Download [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip), extract it, and move `coresor` to a directory on your `PATH`. It runs on an Apple silicon Mac with macOS 14 or later, with the app closed and without `sudo`. The binary is ad-hoc signed. If macOS blocks the first run, allow Coresor in System Settings → Privacy & Security → Open Anyway. Verify the ZIP against the CLI checksum in [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json).
+Download [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip), extract it, and move `coresor` to a directory on your `PATH`. You can also invoke the executable at `/Applications/Coresor.app/Contents/MacOS/Coresor` from the DMG installation. It runs on macOS 14 or later on Apple silicon, with the app closed and without `sudo`. If macOS blocks the ad-hoc-signed download, use System Settings → Privacy & Security → Open Anyway. The archive checksum is in [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json).
 
 ```bash
-coresor inspect --pid 1234                      # text, five-second sample
-coresor inspect --pid 1234 --seconds 10 --json  # one JSON object
+coresor status
+coresor status --json
+coresor top --sort gpu --limit 10 --json
+coresor inspect --pid "$$" --seconds 1 --json
+coresor inspect --name Ollama --seconds 5 --json
 ```
 
-Point it at a running process you own, then repeat the same workload and sampling window after your change. CPU time, performance-class CPU time, CPU energy, mean CPU power, and IPC are computed from differences between kernel readings. GPU time comes from the driver's process counter and may be unavailable. Memory footprint and thread QoS are end-of-window readings. QoS buckets are inferred from base thread priority. Thermal pressure describes the whole Mac at the beginning and end of the window.
+- `status` shows per-core load by the Mac's detected tiers, clocks where mapped, GPU activity, thermals, memory pressure and swap, and battery data when available. In the terminal, core labels and load bars use the app's tier colors. Set `NO_COLOR` to disable color.
+- `top` ranks processes by `cpu`, `gpu`, `power`, or `memory`. `--name` filters by case-insensitive substring. CPU percentages can exceed 100% for multithreaded processes. The row labels whether CPU percent came from an interval counter or the recent average reported by `ps`.
+- `inspect` samples one running process. `--name` matches the executable name exactly, ignoring case. Ambiguous names return candidate PIDs. An exited or reused PID returns an error. CPU time, performance-class CPU time, CPU energy, mean CPU power, and IPC come from differences between kernel readings. Memory footprint and inferred QoS buckets describe the end of the window.
 
-`--seconds` accepts whole seconds from 1 through 60. The report covers one PID. In JSON, each reading carries `kind`, `source`, and `value`. A `null` value means the reading was unavailable. Zero is a reading. Successful responses include `schemaVersion`, `process`, and `window`. Errors include `schemaVersion` and `error` with `code` and `message`. Exit status is 0 for a report, 1 for a sampling or runtime error, and 2 for invalid arguments. If the process exits or changes identity during sampling, the command returns an error.
+```bash
+coresor watch --app Ollama --seconds 30 --interval 1 --jsonl > before.jsonl
+# Repeat the same workload after changing one setting.
+coresor watch --app Ollama --seconds 30 --interval 1 --jsonl > after.jsonl
+coresor compare before.jsonl after.jsonl
+coresor compare before.jsonl after.jsonl --before-units 100 --after-units 120 --json
+```
 
-From source, run `swift/package-cli.sh` and use `swift/build/coresor`.
+`watch` accepts an app bundle name or `--pid PID` for a process tree. Each frame shows chip activity and process membership, including PIDs observed joining or leaving. Coverage counts show how many processes supplied each metric. Brief processes that start and exit between samples may be missed. GPU time uses the driver's counters and may be unavailable. Summed footprints may count shared memory more than once.
+
+`compare` rejects incomplete captures and shows which readings have full observed coverage. It prints differences only for complete, comparable metrics and flags differences in chip, OS, target, sampling duration, or thermal conditions. Optional work counts show CPU energy per unit. Use equivalent workloads when comparing runs.
+
+Set `--seconds` to 1–60 for snapshots, rankings and single-process inspections, or 1–300 for captures. JSON output is versioned and uses explicit units. `inspect` includes `kind`, `source`, and `value` for each reading. A `null` reading means unavailable, while zero is a reading. Exit status is 0 for a report, 1 for a runtime or capture error, and 2 for invalid arguments. From source, run `swift/package-cli.sh` and use `swift/build/coresor`.
 
 ## Checks from the command line
 

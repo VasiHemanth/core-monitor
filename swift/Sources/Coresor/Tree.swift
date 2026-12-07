@@ -38,6 +38,7 @@ func ownThreadGroups(_ pid: pid_t) -> [ThreadGroup]? {
 /// Measured per-process counters (rusage v6): CPU time on each cluster, energy,
 /// instructions and cycles. Only readable for processes you own.
 struct PidStats {
+    var startAbsoluteTime: UInt64 = 0
     var cpuNs = 0.0, superNs = 0.0, energyJ = 0.0, instr = 0.0, cycles = 0.0, wall = 0.0, memMB = 0.0
 }
 
@@ -66,7 +67,7 @@ final class PidMeter {
                          pcpu: ru.ri_user_ptime + ru.ri_system_ptime, energy: ru.ri_energy_nj,
                          instr: ru.ri_instructions, cycles: ru.ri_cycles, at: now)
             next[pid] = b
-            var s = PidStats(memMB: Double(ru.ri_phys_footprint) / 1_048_576)
+            var s = PidStats(startAbsoluteTime: b.start, memMB: Double(ru.ri_phys_footprint) / 1_048_576)
             // A different start time means the PID was reused: start over rather than wrap.
             if let p = prev[pid], p.start == b.start, b.cpu >= p.cpu, b.pcpu >= p.pcpu,
                b.energy >= p.energy, b.instr >= p.instr, b.cycles >= p.cycles {

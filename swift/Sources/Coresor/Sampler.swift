@@ -91,6 +91,10 @@ struct ProcRow: Identifiable, Hashable {
 /// One core type as macOS reports it (hw.perflevelN): "Super", "Performance"
 /// or "Efficiency". Index 0 is the fastest tier.
 struct CoreLevel: Hashable {
+    static let fastestAccentRGB: UInt32 = 0xFF7A1A
+    static let efficiencyAccentRGB: UInt32 = 0x3D7BFF
+    static let middleAccentRGB: UInt32 = 0xF2C14E
+
     let index: Int
     let name: String
     let cores: Int
@@ -99,6 +103,10 @@ struct CoreLevel: Hashable {
     let firstCPU: Int          // kernel CPU numbers: slowest tier first
     var cpuIDs: Range<Int> { firstCPU..<(firstCPU + cores) }
     var isEfficiency: Bool { name == "Efficiency" }
+    var accentRGB: UInt32 {
+        if index == 0 { return Self.fastestAccentRGB }
+        return isEfficiency ? Self.efficiencyAccentRGB : Self.middleAccentRGB
+    }
 }
 
 struct ChipInfo {
@@ -390,9 +398,7 @@ struct ProcessSample {
     var bandCounts: [Int32: [QoS: Int]] = [:]
 }
 
-/// Every running process, busiest first. Thread QoS is read for the busiest
-/// `limit` processes, any whose name is in `watch`, and every pid in `detail`.
-func sampleProcesses(watch: Set<String>, detail: Set<Int32>, limit: Int) -> ProcessSample {
+func listProcesses() -> [ProcRow] {
     let out = run("/bin/ps", ["-axo", "pid=,ppid=,uid=,pri=,pcpu=,comm=", "-r"])
     var all: [ProcRow] = []
     var seen = Set<Int32>()
@@ -405,6 +411,13 @@ func sampleProcesses(watch: Set<String>, detail: Set<Int32>, limit: Int) -> Proc
         all.append(ProcRow(pid: pid, ppid: ppid, uid: uid, path: path, name: path.components(separatedBy: "/").last ?? path,
                            cpu: cpu, mainPriority: pri, mix: [:]))
     }
+    return all
+}
+
+/// Every running process, busiest first. Thread QoS is read for the busiest
+/// `limit` processes, any whose name is in `watch`, and every pid in `detail`.
+func sampleProcesses(watch: Set<String>, detail: Set<Int32>, limit: Int) -> ProcessSample {
+    let all = listProcesses()
     guard !all.isEmpty else { return ProcessSample() }
     var want = Set(all.prefix(limit).map(\.pid))
     for r in all.dropFirst(limit) where watch.contains(r.name) && want.count < limit + 120 { want.insert(r.pid) }
@@ -510,11 +523,8 @@ final class Sampler {
         tree.filter { $0.kind == .app && $0.name == name }
     }
 
-    /// One reading. Call about once a second, off the main thread.
-    func tick() -> Snapshot {
-        lock.lock()
-        let pins = self.pins, extra = extraWatch, expanded = self.expanded, limit = rowLimit, prevTree = lastTree
-        lock.unlock()
+    /// Chip-only reading for callers that do not need process or battery polling.
+    func hardwareSnapshot() -> Snapshot {
         var s = Snapshot()
         s.loads = cpu.sample()
         if let c = clocks {
@@ -529,6 +539,15 @@ final class Sampler {
         s.gpuUtil = gpuUtilization()
         s.thermal = thermal.level()
         if let t = tempReader { s.temps = t.read() }
+        return s
+    }
+
+    /// One reading. Call about once a second, off the main thread.
+    func tick() -> Snapshot {
+        lock.lock()
+        let pins = self.pins, extra = extraWatch, expanded = self.expanded, limit = rowLimit, prevTree = lastTree
+        lock.unlock()
+        var s = hardwareSnapshot()
 
         // Which processes need their threads read: expanded rows and pinned ones.
         var detail = Set<Int32>()

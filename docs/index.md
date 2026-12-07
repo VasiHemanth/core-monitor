@@ -4,7 +4,7 @@ Coresor is a free, native macOS app for Apple silicon Macs. It shows which cores
 
 - **Download:** [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) (latest release, about 1 MB)
 - **Works on:** MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio with Apple silicon (M1 to M6, including Pro, Max and Ultra)
-- **CLI:** [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip). Measure a running process with `coresor inspect --pid 1234 --seconds 5 --json`.
+- **CLI:** [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip). Use `coresor status --json`, `coresor top --json`, `coresor inspect --name NAME --json`, or the `watch` and `compare` commands.
 - **Requires:** macOS 14 or later
 - **Price:** free, no account, no admin password, no network access
 

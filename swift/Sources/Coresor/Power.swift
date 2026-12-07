@@ -29,7 +29,7 @@ final class GPUReader {
         readCounters(for: pid)?[pid]
     }
 
-    private static func readCounters(for target: Int32?) -> [Int32: Double]? {
+    static func readCounters(for target: Int32? = nil) -> [Int32: Double]? {
         var now: [Int32: Double] = [:]
         let acc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AGXAccelerator"))
         guard acc != 0 else { return nil }

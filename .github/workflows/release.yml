@@ -36,6 +36,7 @@ jobs:
           ditto -x -k swift/build/CoresorCLI.zip "$TEST_DIR"
           codesign --verify --strict "$TEST_DIR/coresor"
           bash swift/tests/inspect.sh "$TEST_DIR/coresor"
+          bash swift/tests/workloads.sh "$TEST_DIR/coresor"
 
       - name: Describe the build for agents and update checks
         env:

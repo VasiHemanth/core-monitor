@@ -3,7 +3,7 @@ import Foundation
 
 enum InspectCommand {
     private static let help = """
-    Usage: coresor inspect --pid PID [--seconds 1...60] [--json]
+    Usage: coresor inspect (--pid PID | --name NAME) [--seconds 1...60] [--json]
 
     Measure one running process. The default interval is 5 seconds.
     Use --json for one machine-readable result or error.
@@ -18,18 +18,14 @@ enum InspectCommand {
         }
 
         do {
-            let options = try Options(arguments)
             guard sysctlInt("hw.optional.arm64") == 1 else {
-                throw Failure("unsupported_hardware", "Coresor requires an Apple silicon Mac.")
+                throw CLIError("unsupported_hardware", "Coresor requires an Apple silicon Mac.")
             }
-            let report = try measure(options)
-            if json { try writeJSON(report) } else { print(report.summary) }
+            let report = try measure(Options(arguments))
+            if json { try CLI.writeJSON(report) } else { print(report.summary) }
             return 0
         } catch {
-            let failure = error as? Failure ?? Failure("internal_error", error.localizedDescription)
-            if json, (try? writeJSON(ErrorReport(error: failure))) != nil { return failure.exitCode }
-            FileHandle.standardError.write(Data("coresor: \(failure.message)\n".utf8))
-            return failure.exitCode
+            return CLI.fail(error, json: json)
         }
     }
 
@@ -38,10 +34,11 @@ enum InspectCommand {
         let seconds: Int
 
         init(_ arguments: [String]) throws {
-            let usage = Failure("invalid_arguments", help)
+            let usage = CLIError("invalid_arguments", help)
             guard arguments.first == "inspect" else { throw usage }
             var args = arguments.dropFirst().makeIterator()
             var pid: pid_t?
+            var name: String?
             var seconds: Int?
             var json = false
             while let option = args.next() {
@@ -49,6 +46,9 @@ enum InspectCommand {
                 case "--pid":
                     guard pid == nil, let value = args.next(), let parsed = pid_t(value), parsed > 0 else { throw usage }
                     pid = parsed
+                case "--name":
+                    guard name == nil, let value = args.next(), !value.isEmpty, !value.hasPrefix("--") else { throw usage }
+                    name = value
                 case "--seconds":
                     guard seconds == nil, let value = args.next(), let parsed = Int(value), (1...60).contains(parsed) else { throw usage }
                     seconds = parsed
@@ -59,29 +59,28 @@ enum InspectCommand {
                     throw usage
                 }
             }
-            guard let pid else { throw usage }
-            self.pid = pid
+            guard (pid == nil) != (name == nil) else { throw usage }
+            if let pid {
+                self.pid = pid
+            } else if let name {
+                let matches = listProcesses().filter { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                    .sorted { $0.pid < $1.pid }
+                guard let match = matches.first else {
+                    throw CLIError("process_not_found", "No running process named \(CLI.display(name)).")
+                }
+                guard matches.count == 1 else {
+                    throw CLIError("ambiguous_process", "Multiple processes match \(CLI.display(name)). Choose a PID.",
+                                   candidates: matches.map { .init(pid: $0.pid, name: $0.name) })
+                }
+                self.pid = match.pid
+            } else {
+                throw usage
+            }
             self.seconds = seconds ?? 5
         }
     }
 
-    private struct Failure: Error, Encodable {
-        let code: String
-        let message: String
-        var exitCode: Int32 { code == "invalid_arguments" ? 2 : 1 }
-
-        init(_ code: String, _ message: String) {
-            self.code = code
-            self.message = message
-        }
-    }
-
-    private struct ErrorReport: Encodable {
-        let schemaVersion = 1
-        let error: Failure
-    }
-
-    private struct Identity: Equatable {
+    struct Identity: Equatable, Hashable {
         let startSeconds: UInt64
         let startMicroseconds: UInt64
         let name: String
@@ -202,9 +201,9 @@ enum InspectCommand {
         let pid = options.pid
         guard let identity = Identity(pid) else {
             if kill(pid, 0) == 0 || errno == EPERM {
-                throw Failure("process_unreadable", "macOS did not return a running process identity for PID \(pid).")
+                throw CLIError("process_unreadable", "macOS did not return a running process identity for PID \(pid).")
             }
-            throw Failure("process_not_found", "PID \(pid) is not running.")
+            throw CLIError("process_not_found", "PID \(pid) is not running.")
         }
 
         let meter = PidMeter()
@@ -225,7 +224,7 @@ enum InspectCommand {
         let threads = ownThreadGroups(pid)
 
         guard Identity(pid) == identity else {
-            throw Failure("process_changed", "PID \(pid) exited or changed identity during the sample.")
+            throw CLIError("process_changed", "PID \(pid) exited or changed identity during the sample.")
         }
 
         let elapsed = stats.flatMap { $0.wall > 0 ? $0.wall : nil }
@@ -263,12 +262,4 @@ enum InspectCommand {
         )
     }
 
-    private static func writeJSON(_ report: some Encodable) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        var data = try encoder.encode(report)
-        data.append(0x0A)
-        FileHandle.standardOutput.write(data)
-    }
 }
