@@ -240,8 +240,9 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.03em;font-
 .agent-paths code{display:block;font-family:var(--mono);color:var(--ink);overflow-wrap:anywhere}
 .agent-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
 .agent-copy{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
-#copy-agents[hidden]{display:none}
-#agents-copy-status{margin:0;font-size:13px}
+.agent-copy button[hidden]{display:none}
+.agent-copy [role=status]{margin:0;font-size:13px}
+.agent-options .manual-skill{margin-top:24px}
 
 .final{margin:140px 0 0;padding:90px 24px;text-align:center;border-top:1px solid var(--line);position:relative;overflow:hidden}
 .final::before{content:"";position:absolute;left:50%;top:0;width:900px;height:420px;transform:translate(-50%,-50%);
@@ -549,7 +550,13 @@ open "build/Coresor.app"</code>
       <div class="f">
         <div class="txt">
           <h3>Install the skill</h3>
-          <p>Save the file in your agent’s skill folder to use it across projects.</p>
+          <p>Run this with Node.js installed and select your coding agent. Omit <code>-g</code> to install only in the current project.</p>
+          <pre class="code agent-instructions" id="skill-install-command"><code>npx skills add VasiHemanth/coresor --skill coresor -g</code></pre>
+          <div class="agent-copy">
+            <button class="btn btn-ghost" id="copy-skill-command" type="button" data-copy-target="skill-install-command" hidden>Copy install command</button>
+            <p role="status"></p>
+          </div>
+          <p class="manual-skill">For a manual install, save <code>SKILL.md</code> in your agent’s skill folder.</p>
           <ul class="agent-paths">
             <li>Codex, Cursor, and Gemini CLI <code>~/.agents/skills/coresor/SKILL.md</code></li>
             <li>Claude Code <code>~/.claude/skills/coresor/SKILL.md</code></li>
@@ -565,7 +572,7 @@ open "build/Coresor.app"</code>
 
 When investigating slow builds, local model inference, renders, thermal pressure, or process energy on this Apple silicon Mac, use the Coresor skill if available. Otherwise, use the installed `coresor` CLI. Start with `coresor status --json` or `coresor top --sort cpu --limit 8 --json`, then inspect a running process or capture and compare the workload. If the CLI is unavailable on PATH, check `/Applications/Coresor.app/Contents/MacOS/Coresor`. Run measurements on the Mac hosting the workload. Treat null readings as unavailable and check coverage before comparing runs.</code></pre>
           <div class="agent-copy">
-            <button class="btn btn-ghost" id="copy-agents" type="button" hidden>Copy AGENTS.md instructions</button>
+            <button class="btn btn-ghost" id="copy-agents" type="button" data-copy-target="agents-instructions" hidden>Copy AGENTS.md instructions</button>
             <p id="agents-copy-status" role="status"></p>
           </div>
         </div>
@@ -603,25 +610,26 @@ const DMG = "https://github.com/VasiHemanth/coresor/releases/latest/download/Cor
 document.querySelectorAll(".dl").forEach(a => { a.href = DMG; a.setAttribute("download", ""); });
 
 const $ = id => document.getElementById(id);
-const copyAgents = $("copy-agents");
-copyAgents.hidden = false;
-copyAgents.addEventListener("click", async () => {
-  const instructions = $("agents-instructions");
-  const status = $("agents-copy-status");
-  status.textContent = "";
-  try {
-    await navigator.clipboard.writeText(instructions.textContent.trim() + "\n");
-    status.textContent = "Copied. Paste into your project’s AGENTS.md.";
-  } catch {
-    const selection = window.getSelection();
-    if (selection) {
-      const range = document.createRange();
-      range.selectNodeContents(instructions);
-      selection.removeAllRanges();
-      selection.addRange(range);
+document.querySelectorAll("[data-copy-target]").forEach(button => {
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    const source = $(button.dataset.copyTarget);
+    const status = button.parentElement.querySelector("[role=status]");
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(source.textContent.trim());
+      status.textContent = "Copied.";
+    } catch {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      status.textContent = "Use your browser’s copy command to copy the text.";
     }
-    status.textContent = "Use your browser’s copy command to copy the instructions.";
-  }
+  });
 });
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
