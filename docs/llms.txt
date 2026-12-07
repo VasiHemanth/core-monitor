@@ -15,7 +15,7 @@ Key facts:
 ## Download and install
 
 - [Coresor.dmg (latest release)](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg): direct download of the newest build
-- [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip): standalone Apple silicon CLI. Use `status`, `top`, `inspect`, `watch`, and `compare` on the Mac hosting the workload.
+- The Mac app includes the CLI at `/Applications/Coresor.app/Contents/MacOS/Coresor`. [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip) is the standalone option. Use `status`, `top`, `inspect`, `watch`, and `compare` on the Mac hosting the workload.
 - [Install steps](https://coresor.com/#install): download, drag to Applications, allow the first launch
 - [latest.json](https://github.com/VasiHemanth/coresor/releases/latest/download/latest.json): version, download URL, size and SHA-256 of the newest build
 - [All releases](https://github.com/VasiHemanth/coresor/releases): version history and release notes
