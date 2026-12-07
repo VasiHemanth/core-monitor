@@ -22,6 +22,8 @@ Key facts:
 
 ## Docs
 
+- [Agent setup](https://coresor.com/#agents): download the skill or copy the project-level `AGENTS.md` instructions.
+- [Coresor skill file](https://coresor.com/skills/coresor/SKILL.md)
 - [llms-full.txt](https://coresor.com/llms-full.txt): this file, the whole landing page and the README in one plain-text file
 - [Landing page as Markdown](https://coresor.com/index.md)
 - [Landing page](https://coresor.com/): what the app shows, with real screenshots

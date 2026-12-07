@@ -22,6 +22,8 @@ Key facts:
 
 ## Docs
 
+- [Agent setup](https://coresor.com/#agents): download the skill or copy the project-level `AGENTS.md` instructions.
+- [Coresor skill file](https://coresor.com/skills/coresor/SKILL.md)
 - [llms-full.txt](https://coresor.com/llms-full.txt): this file, the whole landing page and the README in one plain-text file
 - [Landing page as Markdown](https://coresor.com/index.md)
 - [Landing page](https://coresor.com/): what the app shows, with real screenshots
@@ -44,6 +46,7 @@ Coresor is a free, native macOS app for Apple silicon Macs. It shows which cores
 - **Download:** [Coresor.dmg](https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg) (latest release, about 1 MB)
 - **Works on:** MacBook Air, MacBook Pro, Mac mini, iMac and Mac Studio with Apple silicon (M1 to M6, including Pro, Max and Ultra)
 - **CLI:** [CoresorCLI.zip](https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip). Use `coresor status --json`, `coresor top --json`, `coresor inspect --name NAME --json`, or the `watch` and `compare` commands.
+- **Agent setup:** [Download the skill or copy the AGENTS.md instructions](https://coresor.com/#agents).
 - **Requires:** macOS 14 or later
 - **Price:** free, no account, no admin password, no network access
 
@@ -265,6 +268,8 @@ coresor compare before.jsonl after.jsonl --before-units 100 --after-units 120 --
 `compare` rejects incomplete captures and shows which readings have full observed coverage. It prints differences only for complete, comparable metrics and flags differences in chip, OS, target, sampling duration, or thermal conditions. Optional work counts show CPU energy per unit. Use equivalent workloads when comparing runs.
 
 Set `--seconds` to 1–60 for snapshots, rankings and single-process inspections, or 1–300 for captures. JSON output is versioned and uses explicit units. `inspect` includes `kind`, `source`, and `value` for each reading. A `null` reading means unavailable, while zero is a reading. Exit status is 0 for a report, 1 for a runtime or capture error, and 2 for invalid arguments. From source, run `swift/package-cli.sh` and use `swift/build/coresor`.
+
+For the downloadable skill and the copyable project instructions, see [Coresor agent setup](https://coresor.com/#agents).
 
 ## Checks from the command line
 

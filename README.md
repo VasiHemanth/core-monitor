@@ -126,6 +126,8 @@ coresor compare before.jsonl after.jsonl --before-units 100 --after-units 120 --
 
 Set `--seconds` to 1–60 for snapshots, rankings and single-process inspections, or 1–300 for captures. JSON output is versioned and uses explicit units. `inspect` includes `kind`, `source`, and `value` for each reading. A `null` reading means unavailable, while zero is a reading. Exit status is 0 for a report, 1 for a runtime or capture error, and 2 for invalid arguments. From source, run `swift/package-cli.sh` and use `swift/build/coresor`.
 
+For the downloadable skill and the copyable project instructions, see [Coresor agent setup](https://coresor.com/#agents).
+
 ## Checks from the command line
 
 Run these from `swift/` after a build.

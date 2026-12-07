@@ -230,6 +230,19 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.03em;font-
 .code{display:block;margin-top:16px;padding:18px 20px;border-radius:12px;background:#0d0f13;border:1px solid var(--line);color:#c5cad3;white-space:pre;overflow-x:auto;line-height:1.7}
 .code .c{color:var(--dim)}
 
+/* agent setup */
+#agents{scroll-margin-top:70px}
+.agent-options{margin-top:28px}
+.agent-options .f{min-width:0}
+.agent-options .txt{padding:24px}
+.agent-paths{list-style:none;margin:14px 0 18px;font-size:13px;color:var(--mute)}
+.agent-paths li+li{margin-top:10px}
+.agent-paths code{display:block;font-family:var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.agent-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-copy{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
+#copy-agents[hidden]{display:none}
+#agents-copy-status{margin:0;font-size:13px}
+
 .final{margin:140px 0 0;padding:90px 24px;text-align:center;border-top:1px solid var(--line);position:relative;overflow:hidden}
 .final::before{content:"";position:absolute;left:50%;top:0;width:900px;height:420px;transform:translate(-50%,-50%);
   background:radial-gradient(closest-side,rgba(255,122,26,.16),rgba(61,123,255,.1) 55%,transparent);pointer-events:none}
@@ -288,6 +301,7 @@ footer a:hover{color:var(--ink)}
     <a href="#honest">How it reads</a>
     <a href="#faq">FAQ</a>
     <a href="#install">Install</a>
+    <a href="#agents">Agents</a>
     <a href="https://github.com/VasiHemanth/coresor">GitHub</a>
   </div>
   <a class="btn btn-light dl" href="https://github.com/VasiHemanth/coresor/releases/latest/download/Coresor.dmg"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.5 4.6 3.4 5.3 2.8 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.9-.7-1.9-2.9zM9.6 3.4c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1.1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-1z"/></svg>Download</a>
@@ -516,13 +530,46 @@ footer a:hover{color:var(--ink)}
       <div class="st reveal"><h3>Allow it once</h3><p>The app isn't notarized yet, so macOS blocks the first launch. Open System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Or run <code>xattr -dr com.apple.quarantine "/Applications/Coresor.app"</code> in Terminal.</p></div>
     </div>
     <div class="reveal">
-      <p class="sub" style="margin-top:40px">Check chip activity, find busy processes, and compare workload captures with <a href="https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip">CoresorCLI.zip</a>. <a href="https://github.com/VasiHemanth/coresor#command-line-process-inspector">CLI usage and JSON output</a>.</p>
+      <p class="sub" style="margin-top:40px">Check chip activity, find busy processes, and compare workload captures with <a href="https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip">CoresorCLI.zip</a>. <a href="https://github.com/VasiHemanth/coresor#command-line-process-inspector">CLI usage and JSON output</a>. <a href="#agents">Set up your coding agent</a>.</p>
       <p class="sub" style="margin-top:40px">Or build it yourself. It's a Swift package with no dependencies.</p>
 <code class="code"><span class="c"># needs the Xcode command line tools</span>
 git clone https://github.com/VasiHemanth/coresor.git
 cd coresor/swift
 ./build.sh
 open "build/Coresor.app"</code>
+    </div>
+  </div>
+</section>
+
+<section id="agents" aria-labelledby="agents-heading">
+  <div class="wrap">
+    <h2 id="agents-heading">Use Coresor with coding agents</h2>
+    <p class="sub">Help your agent find a busy process, investigate throttling, or compare two runs. Install the <a href="https://github.com/VasiHemanth/coresor/releases/latest/download/CoresorCLI.zip"><u>Coresor CLI</u></a> on the Mac running the workload.</p>
+    <div class="feat agent-options">
+      <div class="f">
+        <div class="txt">
+          <h3>Install the skill</h3>
+          <p>Save the file in your agent’s skill folder to use it across projects.</p>
+          <ul class="agent-paths">
+            <li>Codex, Cursor, and Gemini CLI <code>~/.agents/skills/coresor/SKILL.md</code></li>
+            <li>Claude Code <code>~/.claude/skills/coresor/SKILL.md</code></li>
+          </ul>
+          <a class="btn btn-light" href="skills/coresor/SKILL.md" download="SKILL.md">Download SKILL.md</a>
+        </div>
+      </div>
+      <div class="f">
+        <div class="txt">
+          <h3>Add project instructions</h3>
+          <p>Paste this into the <code>AGENTS.md</code> file at the root of the repo where your agent works.</p>
+          <pre class="code agent-instructions" id="agents-instructions"><code>## Local performance diagnostics
+
+When investigating slow builds, local model inference, renders, thermal pressure, or process energy on this Apple silicon Mac, use the Coresor skill if available. Otherwise, use the installed `coresor` CLI. Start with `coresor status --json` or `coresor top --sort cpu --limit 8 --json`, then inspect a running process or capture and compare the workload. If the CLI is unavailable on PATH, check `/Applications/Coresor.app/Contents/MacOS/Coresor`. Run measurements on the Mac hosting the workload. Treat null readings as unavailable and check coverage before comparing runs.</code></pre>
+          <div class="agent-copy">
+            <button class="btn btn-ghost" id="copy-agents" type="button" hidden>Copy AGENTS.md instructions</button>
+            <p id="agents-copy-status" role="status"></p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -537,7 +584,7 @@ open "build/Coresor.app"</code>
 <footer>
   <div class="wrap">
     <span>Coresor. Not affiliated with Apple. The chip drawing is an original, stylized design.</span>
-    <span style="display:flex;gap:18px"><button class="linkbtn" id="cSettings" type="button">Cookie settings</button><a href="llms.txt">llms.txt</a><a href="https://github.com/VasiHemanth/coresor">Source on GitHub</a></span>
+    <span style="display:flex;flex-wrap:wrap;gap:18px"><button class="linkbtn" id="cSettings" type="button">Cookie settings</button><a href="#agents">Agents</a><a href="llms.txt">llms.txt</a><a href="https://github.com/VasiHemanth/coresor">Source on GitHub</a></span>
   </div>
 </footer>
 
@@ -556,6 +603,27 @@ const DMG = "https://github.com/VasiHemanth/coresor/releases/latest/download/Cor
 document.querySelectorAll(".dl").forEach(a => { a.href = DMG; a.setAttribute("download", ""); });
 
 const $ = id => document.getElementById(id);
+const copyAgents = $("copy-agents");
+copyAgents.hidden = false;
+copyAgents.addEventListener("click", async () => {
+  const instructions = $("agents-instructions");
+  const status = $("agents-copy-status");
+  status.textContent = "";
+  try {
+    await navigator.clipboard.writeText(instructions.textContent.trim() + "\n");
+    status.textContent = "Copied. Paste into your project’s AGENTS.md.";
+  } catch {
+    const selection = window.getSelection();
+    if (selection) {
+      const range = document.createRange();
+      range.selectNodeContents(instructions);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    status.textContent = "Use your browser’s copy command to copy the instructions.";
+  }
+});
+
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---- build the chip ----
